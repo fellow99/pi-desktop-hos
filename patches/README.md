@@ -1,10 +1,28 @@
 # patches/ — 上游补丁集
 
-> **现状（2026-11-27）**：**3 条**补丁（`patches/v0.19.0/` 为当前生效目录；`0004-sync-daemon-settings-tab` 已于本轮退役：中枢服务对接统一由 `pi-desktop` 提供，本工程不再内嵌 sync-daemon）。`patches/v0.12.1/` 按 v0.12.1 生成；`v0.13.0`、`v0.14.2`、**`v0.15.0`** 为同内容副本；`v0.14.1` 上游 `DirectoryPicker.tsx` 有实质改动（#1462 backdrop 按下追踪）致 `0001-workspace-picker-roots` 上下文漂移，已在 `patches/v0.14.1/` 重出（**保留上游 #1462 修复语义**，在其上重放工作区根 Tab / 面包屑 / 权限归因逻辑），`0002-session-export` 为同内容副本；v0.15.0 补丁领域唯一交集是 session-export（上游 `1fbf6c6` 删除被 pi 1.5.0 迭代模板废弃的 `patchExportHtml()`），与本工程两条补丁的 `exportSession()` 守卫 / `webpackIgnore` 改动区域**不重叠**，故 `patches/v0.14.2/` 两条直接拷贝为 `patches/v0.15.0/`（逐字节相同），已在 pristine v0.15.0 上按序幂等应用验证（累计 dry-run 14/14 全绿，含 ark/android 集合）；旧目录保留可追溯 —— `0001-workspace-picker-roots.patch`（编号 `P203-1`）与 `0002-session-export-in-process-fallback.patch`（编号 `PFIX-1`）。
+> **现状（2026-12-01）**：**3 条**补丁（`patches/v0.20.0/` 为当前生效目录；`0004-sync-daemon-settings-tab` 已于本轮退役：中枢服务对接统一由 `pi-desktop` 提供，本工程不再内嵌 sync-daemon）。`patches/v0.12.1/` 按 v0.12.1 生成；`v0.13.0`、`v0.14.2`、**`v0.15.0`** 为同内容副本；`v0.14.1` 上游 `DirectoryPicker.tsx` 有实质改动（#1462 backdrop 按下追踪）致 `0001-workspace-picker-roots` 上下文漂移，已在 `patches/v0.14.1/` 重出（**保留上游 #1462 修复语义**，在其上重放工作区根 Tab / 面包屑 / 权限归因逻辑），`0002-session-export` 为同内容副本；v0.15.0 补丁领域唯一交集是 session-export（上游 `1fbf6c6` 删除被 pi 1.5.0 迭代模板废弃的 `patchExportHtml()`），与本工程两条补丁的 `exportSession()` 守卫 / `webpackIgnore` 改动区域**不重叠**，故 `patches/v0.14.2/` 两条直接拷贝为 `patches/v0.15.0/`（逐字节相同），已在 pristine v0.15.0 上按序幂等应用验证（累计 dry-run 14/14 全绿，含 ark/android 集合）；旧目录保留可追溯 —— `0001-workspace-picker-roots.patch`（编号 `P203-1`）与 `0002-session-export-in-process-fallback.patch`（编号 `PFIX-1`）。
 > 本文件 §1 起的历史结论（「本版本为空」）保留可追溯；补丁登记见 §0。
 
 
-## 0.0 v0.19.0 rebase 记录（2026-11-27）
+## 0.0 v0.20.0 rebase 记录（2026-12-01）
+
+| 项 | 内容 |
+|---|---|
+| 上游基线 | `pi-web` tag **`v0.20.0`**（`ef517d7c86c6f2fbc66a901d6ff2f2215f905116`，annotated tag `06b0012e916a188485d5193dc69e2323ca182223`，`Release v0.20.0`）· `pi` tag **`v1.7.0`**（`fb0fe823539f6d04850f6e34748c01f01f212e1f`） |
+| 生成方式 | 独立 detached worktree `git worktree add --detach ../.tmp/wt-020 v0.20.0`；逐条 `git apply` → `git add` → `git commit` → `git diff HEAD^ HEAD > patches/v0.20.0/<同名>.patch`；**未经 PowerShell 重定向**，全目录 **UTF-8 / LF** |
+| 上游变更（v0.19.0→v0.20.0） | 71 文件，+4089/−988，11 提交 |
+| 冲突与处置 | **零冲突**（本仓 3 条；四端合计 16 条）—— 在 pristine v0.20.0 上按文件名排序**依次** `git apply --check` 全绿；仅按新基线重生成 |
+| 验证 | ① pristine v0.20.0 上按文件名排序**依次** `git apply --check` + `git apply` 全绿（3/3；后序补丁依赖前序已应用，不可单条孤立校验）；② 反序 `git apply --reverse` 后 `git status --porcelain` 为空 |
+
+### 本轮变更
+
+| 补丁 | 变更 |
+|---|---|
+| `0001-workspace-picker-roots` | 无冲突，按 v0.20.0 重生成（`index` 哈希随上游更新）。`components/DirectoryPicker.tsx`、`app/api/cwd/browse/route.ts`、`app/api/cwd/workspace-permission/route.ts`、`lib/directory-browser.ts` 在 v0.19.0→v0.20.0 **零改动**；`lib/i18n/messages/*.ts` 上游新增 `files.*` / `sidebar.uploadFolder` 等键，与本补丁键**无重叠** |
+| `0002-session-export-in-process-fallback` | 无冲突，`app/api/sessions/[id]/export/route.ts` 上游本轮零改动（blob `21a7fd33` 与 v0.19.0 相同）；hunk header 由上一轮沿用的 `@@ -80,7` 校正为本轮真实的 `@@ -69,7`，**仅行号偏差，补丁内容逐字不变** |
+| `0003-system-back` | 无冲突，仅 hunk 行号随上游更新（`@ -507` → `@ -511`）。上游给 `components/AppShell.tsx` **新增** `handleFileEntryMoved` / `handleFileEntryDeleted` 两个回调并作为 props 传给 `FileExplorer`，未触碰 `popstate` / 面板开合逻辑，本补丁语义不变 |
+
+## 0.0b v0.19.0 rebase 记录（2026-11-27）
 
 | 项 | 内容 |
 |---|---|
@@ -22,7 +40,7 @@
 | `0002-session-export-in-process-fallback` | 无冲突（上游 `app/api/sessions/[id]/export/route.ts` 改动只在 `Content-Disposition` 抽函数处，不在本补丁 hunk 上下文区间），逐字节沿用 |
 | `0003-system-back` | 无冲突（上游 `components/AppShell.tsx` +45/−22，不在本补丁上下文区间），逐字节沿用 |
 
-## 0.0b v0.18.0 rebase 记录（2026-11-22）
+## 0.0c v0.18.0 rebase 记录（2026-11-22）
 
 | 项 | 内容 |
 |---|---|

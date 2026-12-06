@@ -15,7 +15,7 @@
 > HarmonyOS device, and the renderer loads the Pi Web UI served by that same-origin server.
 > The UI is reused 100% from upstream; the frontend is not forked.
 
-**Version**: `0.21.0` / `versionCode` `2100` (**built this round; the HAP is unsigned because no local signing material was present**, 406,078,770 B —
+**Version**: `0.21.0` / `versionCode` `2100` (**built this round; the HAP is unsigned because no local signing material was present**, 406,094,614 B —
 device re-verification was not possible this round). The `0.17.0` round's
 signed HAP was device-verified on a real HarmonyOS device (new bundle name `top.fellow99.pi.PiDesktopHos` first
 on-device round: boot / badge `web 0.17.0 · pi 1.5.2` / DeepSeek key / sandbox workspace / text chat /

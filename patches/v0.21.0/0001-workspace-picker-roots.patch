@@ -1324,7 +1324,7 @@ index 5c9a862d..3fa225a3 100644
      "sidebar.noMatchingProjects": "일치하는 프로젝트 없음",
      "sidebar.useDefaultDirectory": "기본 폴더 사용",
 -    "sidebar.customPath": "경로 직접 선택…",
-+    "sidebar.customPath": "Choose workspace folder…",
++    "sidebar.customPath": "작업 영역 폴더 선택…",
      "directoryPicker.selectDirectory": "폴더 선택",
      "directoryPicker.goToParent": "상위 폴더로",
      "directoryPicker.directoryPath": "폴더 경로",

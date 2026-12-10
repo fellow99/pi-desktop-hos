@@ -65,7 +65,7 @@ console.log(`${LOG} 目标目录：${appDestDir}`);
 // ── 1. 主进程文件 ─────────────────────────────────────────────────────
 banner('1. 投放主进程（src-main/）');
 if (!existsSync(srcMain)) fail(`src-main/ 不存在：${srcMain}`);
-const mainFiles = ['main.js', 'tar-extract.js', 'package.json'];
+const mainFiles = ['main.js', 'tar-extract.js', 'package.json', 'plugin-host-service.js'];
 for (const name of mainFiles) {
   const src = join(srcMain, name);
   if (!existsSync(src)) fail(`缺少主进程文件：${src}`);
@@ -88,6 +88,22 @@ for (const name of mainFiles) {
     fail(`main.js 的相对 require 在投放目录中缺失：${missing.join(', ')}\n    → 请把它们加进 mainFiles（本文件第 1 步）`);
   }
   console.log(`${LOG} ✔ 主进程相对 require 完整性：${relatives.size} 个引用全部在位`);
+
+  /*
+   * 插件宿主实现包（014-plugin-platform）：与 ark/android 同一份 npm 包，取自
+   * `../pi-desktop/packages/plugin-host/dist`。缺包**不阻断**投放（主进程的 require 是延迟的，
+   * `loadHostPackage` 找不到只让插件平台不可用），但必须留可见提示 —— 否则「静默降级」会被
+   * 当成「已实现」。
+   */
+  const hostPkg = join(projectRoot, '..', 'pi-desktop', 'packages', 'plugin-host');
+  const hostDist = join(hostPkg, 'dist');
+  if (existsSync(hostDist)) {
+    cpSync(hostDist, join(appDestDir, 'plugin-host'), { recursive: true, force: true });
+    cpSync(join(hostPkg, 'package.json'), join(appDestDir, 'plugin-host', 'package.json'), { force: true });
+    console.log(`${LOG} ✔ plugin-host/ ← pi-desktop/packages/plugin-host/dist`);
+  } else {
+    console.log(`${LOG} ⚠ plugin-host 未构建（${hostDist} 缺失）⇒ 插件平台在本载荷中不可用；先跑 pi-desktop/packages/plugin-host: npm run build`);
+  }
 }
 
 // 版本一致性门禁：`src-main/package.json` 的 version 必须等于 `AppScope/app.json5` 的 versionName。

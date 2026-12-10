@@ -33,6 +33,7 @@ const { join, dirname } = require('node:path');
 const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { extractTarGz } = require('./tar-extract.js');
+const { isPluginHostActive, startPluginHost, stopPluginHost } = require('./plugin-host-service.js');
 
 // ── 常量 ──────────────────────────────────────────────────────────────
 const LOG = '[pi-desktop]';
@@ -1273,6 +1274,15 @@ app.whenReady().then(async () => {
     setStage('注入鉴权（会话 cookie + Basic 头），用户无需手动登录');
     await installAuthInjection(win, { host: state.lanIp, port: state.port, password });
 
+    // 014：插件宿主必须在页面加载之前就位 —— 页面挂载时立刻抓 `/api/platform-plugins`。
+    if (state.server) {
+      await startPluginHost({
+        piWebBaseUrl: state.server.url,
+        agentDir: state.piAgentDir,
+        filesDir: app.getPath('userData'),
+      });
+    }
+
     setStage('加载 Pi Web UI');
     await win.loadURL(state.server.url);
     const html = await win.webContents.executeJavaScript('document.documentElement.outerHTML.slice(0, 4000)', true).catch(() => '');
@@ -1311,11 +1321,19 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', (event) => {
   const server = state.server;
-  if (!server || !server.close) return;
+  if (!server || !server.close) {
+    // 服务端已收尾，但插件宿主可能还在（014）：一并停掉，避免残留插件子进程。
+    if (isPluginHostActive()) {
+      event.preventDefault();
+      void stopPluginHost().finally(() => app.quit());
+    }
+    return;
+  }
   state.server = null; // 只关一次
   event.preventDefault();
   logInfo('正在关闭服务端…');
   Promise.resolve()
+    .then(() => stopPluginHost())
     .then(() => server.close())
     .catch((err) => logWarn(`关闭服务端失败：${describeError(err)}`))
     .finally(() => app.quit());

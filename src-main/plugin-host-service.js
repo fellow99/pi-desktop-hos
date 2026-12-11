@@ -14,6 +14,8 @@
 const electron = require('electron');
 const { Notification, clipboard, dialog, shell, utilityProcess } = electron;
 const os = require('node:os');
+const fs = require('node:fs/promises');
+const nodePath = require('node:path');
 
 const REGISTRY_SYMBOL = Symbol.for('@fellow99/pi-desktop/plugin-host/v1');
 
@@ -40,6 +42,58 @@ function loadHostPackage() {
 
 function isolatedSpawn(scriptPath) {
   return utilityProcess.fork(scriptPath, [], { stdio: 'pipe' });
+}
+
+/**
+ * spawn.node 执行器（与 pi-desktop 同构）：utilityProcess.fork 生成式 wrapper。
+ * 不可 fork(process.execPath, { ELECTRON_RUN_AS_NODE: '1' })：Electron 自 28 起移除该 env，
+ * Electron 37.2.3 上同样失效（spawn 出的进程仍带 electron 运行时特征）——见
+ * docs/014-插件机制.md §5.3 R2 真机验证结论。wrapper 退出（含 kill）即删。
+ */
+function createSpawnNodeExecutor() {
+  const wrapperDir = nodePath.join(os.homedir(), '.pi-desktop', 'plugins-runtime');
+  return async function spawnNode(args, opts) {
+    if (!Array.isArray(args) || args.length === 0 || args.some((item) => typeof item !== 'string')) {
+      throw new Error('invalid_params: spawn.node.args 必须是非空字符串数组（无 shell）');
+    }
+    const entry = args[0];
+    const rest = args.slice(1);
+    await fs.mkdir(wrapperDir, { recursive: true });
+    const wrapperPath = nodePath.join(wrapperDir, `spawn-${process.pid}-${Date.now()}.mjs`);
+    const wrapper = [
+      '// Pi Desktop 插件宿主生成：spawn.node wrapper（勿手改）',
+      'const { pathToFileURL } = await import("node:url");',
+      `const entry = ${JSON.stringify(entry)};`,
+      `const rest = ${JSON.stringify(rest)};`,
+      'process.argv = [process.execPath, entry, ...rest];',
+      'await import(pathToFileURL(entry).href);',
+      '',
+    ].join('\n');
+    await fs.writeFile(wrapperPath, wrapper, 'utf8');
+    const child = utilityProcess.fork(wrapperPath, [], {
+      stdio: 'pipe',
+      ...(opts && opts.cwd ? { cwd: opts.cwd } : {}),
+      ...(opts && opts.env ? { env: { ...process.env, ...opts.env } } : {}),
+    });
+    return {
+      pid: child.pid ?? 0,
+      onOutput(handler) {
+        if (child.stdout) child.stdout.on('data', (chunk) => handler(chunk.toString('utf8')));
+        if (child.stderr) child.stderr.on('data', (chunk) => handler(chunk.toString('utf8')));
+      },
+      onExit(handler) {
+        child.on('exit', (code, signal) => {
+          fs.rm(wrapperPath).catch((err) => {
+            logWarn(`[plugin-host] spawn wrapper 清理失败：${describeError(err)}`);
+          });
+          handler({ code, signal: signal ?? null });
+        });
+      },
+      kill(signal) {
+        child.kill(signal ?? 'SIGTERM');
+      },
+    };
+  };
 }
 
 const nativeBridge = {
@@ -99,6 +153,7 @@ async function startPluginHost(options) {
         supportsIsolated: true,
         native: nativeBridge,
         isolatedSpawn,
+        spawnNode: createSpawnNodeExecutor(),
         onWarn: (message) => logWarn(`[plugin-host] ${message}`),
       });
       await created.start();

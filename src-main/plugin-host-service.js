@@ -15,6 +15,7 @@ const electron = require('electron');
 const { Notification, clipboard, dialog, shell, utilityProcess } = electron;
 const os = require('node:os');
 const fs = require('node:fs/promises');
+const fsSync = require('node:fs');
 const nodePath = require('node:path');
 
 const REGISTRY_SYMBOL = Symbol.for('@fellow99/pi-desktop/plugin-host/v1');
@@ -53,39 +54,70 @@ function isolatedSpawn(scriptPath) {
 function createSpawnNodeExecutor() {
   const wrapperDir = nodePath.join(os.homedir(), '.pi-desktop', 'plugins-runtime');
   return async function spawnNode(args, opts) {
-    if (!Array.isArray(args) || args.length === 0 || args.some((item) => typeof item !== 'string')) {
+    if (args.length === 0 || args.some((item) => typeof item !== 'string')) {
       throw new Error('invalid_params: spawn.node.args 必须是非空字符串数组（无 shell）');
     }
     const entry = args[0];
     const rest = args.slice(1);
     await fs.mkdir(wrapperDir, { recursive: true });
-    const wrapperPath = nodePath.join(wrapperDir, `spawn-${process.pid}-${Date.now()}.mjs`);
+    const wrapperPath = nodePath.join(wrapperDir, `spawn-${process.pid}-${Date.now()}.cjs`);
+    const crashPath = `${wrapperPath}.crash.log`;
     const wrapper = [
       '// Pi Desktop 插件宿主生成：spawn.node wrapper（勿手改）',
-      'const { pathToFileURL } = await import("node:url");',
+      'const { pathToFileURL } = require("node:url");',
+      'const fs = require("node:fs");',
+      `const crashFile = ${JSON.stringify(crashPath)};`,
       `const entry = ${JSON.stringify(entry)};`,
       `const rest = ${JSON.stringify(rest)};`,
       'process.argv = [process.execPath, entry, ...rest];',
-      'await import(pathToFileURL(entry).href);',
+      'const marker = "spawn-wrapper:ready:" + process.pid + "\\n";',
+      'try {',
+      '  fs.writeSync(1, marker);',
+      '} catch { /* marker 失败不阻断启动 */ }',
+      'import(pathToFileURL(entry).href).catch((error) => {',
+      '  const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);',
+      '  // sidecar 文件：任何 stdio 都可能拿不到拒绝文本（utilityProcess 实证），必须落盘取证',
+      '  try { fs.writeFileSync(crashFile, `import-failed: ${text}\\n`); } catch { /* noop */ }',
+      '  try { fs.writeSync(2, `spawn-wrapper:import-failed: ${text}\\n`); } catch { /* noop */ }',
+      '  process.exit(1);',
+      '});',
       '',
     ].join('\n');
     await fs.writeFile(wrapperPath, wrapper, 'utf8');
-    const child = utilityProcess.fork(wrapperPath, [], {
-      stdio: 'pipe',
-      ...(opts && opts.cwd ? { cwd: opts.cwd } : {}),
-      ...(opts && opts.env ? { env: { ...process.env, ...opts.env } } : {}),
-    });
+    const startedAt = Date.now();
+    let markerSeen = false;
+    let child;
+    try {
+      child = utilityProcess.fork(wrapperPath, [], {
+        stdio: 'pipe',
+        ...(opts && opts.cwd ? { cwd: opts.cwd } : {}),
+        ...(opts && opts.env ? { env: { ...process.env, ...opts.env } } : {}),
+      });
+    } catch (err) {
+      await fs.rm(wrapperPath).catch(() => undefined);
+      throw new Error(`isolated_spawn_failed: ${describeError(err)}`);
+    }
     return {
       pid: child.pid ?? 0,
       onOutput(handler) {
-        if (child.stdout) child.stdout.on('data', (chunk) => handler(chunk.toString('utf8')));
-        if (child.stderr) child.stderr.on('data', (chunk) => handler(chunk.toString('utf8')));
+        const forward = (text) => {
+          if (text.startsWith('spawn-wrapper:ready:')) markerSeen = true;
+          handler(text);
+          logInfo(`[plugin-host] spawn[${child.pid ?? '?'}] ${text.trim().slice(0, 300)}`);
+        };
+        if (child.stdout) child.stdout.on('data', (chunk) => forward(chunk.toString('utf8')));
+        if (child.stderr) child.stderr.on('data', (chunk) => forward(chunk.toString('utf8')));
       },
       onExit(handler) {
         child.on('exit', (code, signal) => {
-          fs.rm(wrapperPath).catch((err) => {
+          Promise.all([fs.rm(wrapperPath), fs.rm(crashPath)]).catch((err) => {
             logWarn(`[plugin-host] spawn wrapper 清理失败：${describeError(err)}`);
           });
+          const elapsed = Date.now() - startedAt;
+          if (elapsed < 2000 && !markerSeen) {
+            const crash = fsSync.existsSync(crashPath) ? fsSync.readFileSync(crashPath, 'utf8').trim() : '(sidecar 无 crash 记录——非 import 失败，取证需实时日志进一步定位)';
+            logWarn(`[plugin-host] spawn[${child.pid ?? '?'}] ${elapsed}ms 内退出（code=${code}）且未见 wrapper ready marker——wrapper 加载失败取证（§4 开放项）crash=${JSON.stringify(crash)}`);
+          }
           handler({ code, signal: signal ?? null });
         });
       },

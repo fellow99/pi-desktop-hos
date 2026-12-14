@@ -1328,6 +1328,19 @@ index cf0d3346..34128b7c 100644
      "directoryPicker.selectDirectory": "폴더 선택",
      "directoryPicker.goToParent": "상위 폴더로",
      "directoryPicker.directoryPath": "폴더 경로",
+diff --git a/lib/i18n/messages/ru.ts b/lib/i18n/messages/ru.ts
+index 7edd7065..31ea3567 100644
+--- a/lib/i18n/messages/ru.ts
++++ b/lib/i18n/messages/ru.ts
+@@ -529,7 +529,7 @@ export const ruLocale: LocalePlugin = {
+     "sidebar.filterProjects": "Фильтр проектов…",
+     "sidebar.noMatchingProjects": "Нет подходящих проектов",
+     "sidebar.useDefaultDirectory": "Использовать каталог по умолчанию",
+-    "sidebar.customPath": "Свой путь…",
++    "sidebar.customPath": "Выбор папки рабочей области…",
+     "directoryPicker.selectDirectory": "Выбрать каталог",
+     "directoryPicker.goToParent": "Перейти в родительский каталог",
+     "directoryPicker.directoryPath": "Путь к каталогу",
 diff --git a/lib/i18n/messages/zh-CN.ts b/lib/i18n/messages/zh-CN.ts
 index 1f09c3d6..8ec7d73e 100644
 --- a/lib/i18n/messages/zh-CN.ts

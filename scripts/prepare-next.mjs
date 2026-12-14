@@ -280,7 +280,7 @@ function applyUpstreamPatches(piWebDir, tag) {
   return applied;
 }
 
-const PI_WEB_PATCH_TAG = 'v0.22.0';
+const PI_WEB_PATCH_TAG = 'v0.22.2';
 const patchesApplied = applyUpstreamPatches(piWebRoot, PI_WEB_PATCH_TAG);
 console.log(`${LOG} 本轮新应用补丁 ${patchesApplied} 条（目录 patches/${PI_WEB_PATCH_TAG}/）`);
 

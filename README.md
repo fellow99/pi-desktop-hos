@@ -117,6 +117,24 @@ Key points:
 - **Low-cost app-store compliance is front-loaded**: no browser semantics are declared
   (`browsable` / `viewData`); all external web pages go through the ArkWeb external-link page.
 
+## Plugin platform (requirement 014-plugin-platform)
+
+Like `pi-desktop`, this shell hosts its **own** plugin platform — **not** pi's extension
+system, not pi-web's web cards. The three layers stay apart:
+
+| Layer | Mechanism | Owner |
+|---|---|---|
+| **pi (agent core)** | TypeScript extensions (`ExtensionAPI`: tools / commands / events / providers), Skills, prompt templates, Themes, Pi Packages, MCP — loaded from `~/.pi/agent/` and `.pi/`, project-trust gated | upstream |
+| **pi-web (browser UI)** | Reuses pi's extension system in-process and adds three integration hooks: web cards (ADR 0008), session-row context-menu, session-liveness keep-alive | upstream |
+| **This shell** | A plugin is an ordinary npm/git package with a `PiDesktop` manifest marker: one Node entry (lifecycle / native / shell-private config) + an optional self-contained UI module (sandboxed iframe) + declarative Settings fields. Slots come from **one upstream patch** (`patches/v0.22.2/0000-plugin-platform.patch`, `P014-1`): right-panel tabs, dynamically registered Settings sections, and same-origin `/api/platform-plugins/*` + SSE | this workspace |
+
+- Communication stays on the data-plane discipline: same-origin HTTP up, SSE down — no socket, no extra port.
+- **Dual runtime modes** (Electron shell): plugins run **in-process** or in an **isolated child process**
+  (`utilityProcess`), where the IPC gateway enforces the manifest's declared permissions. Plugins install
+  under `~/.pi-desktop/plugins-install/`, never `~/.pi/agent`.
+- **Design and contract:** [`../docs/014-插件机制.md`](../docs/014-插件机制.md) ·
+  [`../specs/014-plugin-platform/`](../specs/014-plugin-platform/).
+
 ## Directory layout
 
 This project lives **side by side with its sibling projects** (`pi-workspace` is a submodule

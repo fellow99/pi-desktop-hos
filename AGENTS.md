@@ -48,6 +48,7 @@
 #   ErBWs/setup-ohos@v2 装 Command Line Tools 6.1.1.280（社区镜像 ErBWs/ohos-sdk，sha256 校验），
 #   五段流水线 + hvigorw assembleHap 产出未签名 HAP 工件（签名材料零入库 ⇒ 未签名口径）。
 #   另有 build-payload.yml（只产 pi-dist 工件）；两者互不替代。
+#   首跑验证（2026-12-15）：全绿，产物 193 MiB；五个坑均已修入（详见 git log ci:）。
 ```
 
 > 具体命令与 `DEVECO_SDK_HOME`/`hvigorw` 的设参见 README「构建」节与 `docs/工程规划.md`。

@@ -47,9 +47,20 @@ jobs:
         shell: bash
         run: node scripts/prepare-next.mjs
 
+      - name: Install ffmpeg（collect-pi 品牌图标步需要）
+        shell: bash
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Fetch brand assets（父工程 assets/ 稀疏检出）
+        shell: bash
+        run: |
+          git clone --filter=blob:none --sparse --depth 1 https://github.com/fellow99/pi-workspace.git ../pi-workspace
+          git -C ../pi-workspace sparse-checkout set assets
+          test -f ../pi-workspace/assets/logo.svg || exit 1
+
       - name: collect-pi（裁剪平台原生件 + 打包 pi-dist.tar.gz）
         shell: bash
-        run: node scripts/collect-pi.mjs
+        run: PI_ASSETS_DIR="$GITHUB_WORKSPACE/../pi-workspace/assets" node scripts/collect-pi.mjs
 
       - name: Sanity check pi-dist artifacts
         shell: bash

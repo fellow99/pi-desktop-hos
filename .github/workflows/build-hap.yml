@@ -61,14 +61,23 @@ jobs:
           echo "pi-web @ ${actual}（tag v0.22.2，期望 ${PI_WEB_SHA}）"
           [ "${actual}" = "${PI_WEB_SHA}" ] || { echo "::error::pi-web 与钉住的 commit 不一致"; exit 1; }
 
-      - name: 克隆兄弟 harmonypc-electron（运行时外壳，SHA 钉；仓库无 tag，用 commit）
+      - name: 克隆兄弟 harmonypc-electron（运行时外壳，SHA 钉；默认分支即 37b2048）
         shell: bash
         run: |
           set -euo pipefail
-          git clone https://github.com/fellow99/harmonypc-electron.git ../harmonypc-electron
+          # lib.unstripped/*.so 在仓库里是 LFS 指针，而 LFS 对象从未上传到 GitHub
+          #（全新 clone 会 smudge 404）。ohos_hap 的 .so 在 git 里是**真实 blob**，
+          # collect-runtime 所需的三件 SO 与 ArkTS 外壳全在 ohos_hap/、不碰 lib.unstripped
+          # ⇒ skip-smudge 直接取真实 blob；lib.unstripped 留下来是指针文本（无人读取）。
+          GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/fellow99/harmonypc-electron.git ../harmonypc-electron
           git -C ../harmonypc-electron checkout ${HARMONYPC_ELECTRON_SHA}
           echo "harmonypc-electron @ $(git -C ../harmonypc-electron rev-parse --short HEAD)"
           test -f ../harmonypc-electron/ohos_hap/runtime-manifest.json || { echo "::error::运行时外壳缺 runtime-manifest.json"; exit 1; }
+          # 守门：ohos_hap 三件 SO 必须是真实 ELF（防 blob 漂移 / LFS 化）
+          for f in libelectron.so libadapter.so libffmpeg.so; do
+            p="../harmonypc-electron/ohos_hap/electron/libs/arm64-v8a/${f}"
+            head -c 4 "$p" | grep -q 'ELF' || { echo "::error::$p 不是 ELF（blob 漂移或 LFS 指针）"; exit 1; }
+          done
 
       - name: 检出父工程品牌素材（pi-workspace assets → ../assets）
         shell: bash

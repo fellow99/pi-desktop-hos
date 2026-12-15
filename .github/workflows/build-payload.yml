@@ -47,6 +47,10 @@ jobs:
         shell: bash
         run: node scripts/prepare-next.mjs
 
+      - name: collect-pi（裁剪平台原生件 + 打包 pi-dist.tar.gz）
+        shell: bash
+        run: node scripts/collect-pi.mjs
+
       - name: Sanity check pi-dist artifacts
         shell: bash
         run: |

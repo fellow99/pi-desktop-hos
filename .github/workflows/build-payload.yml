@@ -1,0 +1,65 @@
+name: build-payload
+
+# 背景：pi-desktop-hos 的载荷（pi-dist.tar.gz）由 prepare-next.mjs 产出，其中 next build
+# 在本机受上游 v0.22.2（next 16.5.1）webpack 内存回归阻塞（本地 Node 24.22.3 实测依然
+# OOM，CI runner 37 秒可编译完成）。因此把「补丁应用 + next build + 组装」放到 CI 上，
+# 产出 pi-dist 工件上传；签名与 hvigor 打包仍在本地完成（签名材料在本地机器）。
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: build pi-dist payload on ubuntu
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout pi-desktop-hos
+        uses: actions/checkout@v4
+
+      - name: Clone sibling pi（pinned tag + SHA 断言）
+        shell: bash
+        run: |
+          git clone --depth 1 --branch v1.10.0 https://github.com/earendil-works/pi.git ../pi
+          actual=$(git -C ../pi rev-parse HEAD)
+          echo "pi @ ${actual}（期望 23b38e60d3506a7fefc2b31db65e680f4d7a8350）"
+          [ "$actual" = "23b38e60d3506a7fefc2b31db65e680f4d7a8350" ] || exit 1
+
+      - name: Clone sibling pi-web（pinned tag + SHA 断言）
+        shell: bash
+        run: |
+          git clone --depth 1 --branch v0.22.2 https://github.com/agegr/pi-web.git ../pi-web
+          actual=$(git -C ../pi-web rev-parse HEAD)
+          echo "pi-web @ ${actual}（期望 a2d252698c34400704c9bc3bb624ee6025475ed2）"
+          [ "$actual" = "a2d252698c34400704c9bc3bb624ee6025475ed2" ] || exit 1
+
+      - name: Node 24（npm ci 与 next build 同版本）
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install pi-web deps（npm ci，上游无 pnpm lock）
+        shell: bash
+        run: |
+          npm ci --prefix ../pi-web --no-audit --no-fund
+
+      - name: prepare-next（补丁幂等应用 → 往返校验 → next build → pi-dist.tar.gz）
+        shell: bash
+        run: node scripts/prepare-next.mjs
+
+      - name: Sanity check pi-dist artifacts
+        shell: bash
+        run: |
+          test -f pi-dist.tar.gz || exit 1
+          test -f pi-dist.version || exit 1
+          echo "pi-dist.tar.gz = $(du -h pi-dist.tar.gz | cut -f1)"
+          head -1 pi-dist.version
+
+      - name: Upload pi-dist artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pi-dist-v0.22.2
+          path: |
+            pi-dist.tar.gz
+            pi-dist.version
+          retention-days: 7

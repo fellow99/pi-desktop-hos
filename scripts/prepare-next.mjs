@@ -23,7 +23,7 @@ const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const piWebRoot = resolve(projectRoot, '../pi-web');
 const piRoot = resolve(projectRoot, '../pi');
 
-const EXPECTED_PI_WEB_VERSION = '0.22.0';
+const EXPECTED_PI_WEB_VERSION = '0.22.2';
 const LOG = '[prepare-next]';
 
 const KEEP_PATH_MARKERS = ['linux-arm64', 'arm64', 'ohos'];
@@ -269,18 +269,22 @@ function applyUpstreamPatches(piWebDir, tag) {
     if (!tryRun('git', ['apply', patchPath], piWebDir)) {
       fail(`补丁正式应用失败：${patchPath}`);
     }
-    // 守卫：应用后必须能命中补丁的关键符号，否则说明补丁语义已被上游改动破坏。
+    console.log(`${LOG} 已应用补丁：${name}`);
+    applied += 1;
+  }
+  // 守卫（在全部补丁应用后统一检查）：directory-browser.ts 的 marker 由 0001 拥有，
+  // 不能放在单条补丁循环内 —— 0000 先应用时该文件尚未被触及，会误报（v0.22.2 轮暴露）。
+  if (applied > 0) {
     const guardTarget = join(piWebDir, 'lib', 'directory-browser.ts');
     if (!readFileSync(guardTarget, 'utf8').includes('WORKSPACE_ROOTS_ENV')) {
       fail(`补丁守卫失败：${guardTarget} 缺少 WORKSPACE_ROOTS_ENV（补丁未真正生效）`);
     }
-    console.log(`${LOG} 已应用补丁：${name}`);
-    applied += 1;
+    console.log(`${LOG} 补丁守卫通过（${applied} 条全部应用，marker 命中）`);
   }
   return applied;
 }
 
-const PI_WEB_PATCH_TAG = 'v0.22.0';
+const PI_WEB_PATCH_TAG = 'v0.22.2';
 const patchesApplied = applyUpstreamPatches(piWebRoot, PI_WEB_PATCH_TAG);
 console.log(`${LOG} 本轮新应用补丁 ${patchesApplied} 条（目录 patches/${PI_WEB_PATCH_TAG}/）`);
 

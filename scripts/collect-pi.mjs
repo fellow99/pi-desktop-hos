@@ -445,8 +445,15 @@ try {
    * **远程主机**来解析，报 `tar (child): Cannot connect to D: resolve failed`
    * （正斜杠形式也一样失败，实测）。相对路径不受影响：把 `cwd` 设为工程根，
    * 归档名与源目录都用相对名即可。
+   *
+   * CI（Ubuntu GNU tar）下 `--format=ustar` 对超长 symlink 目标（如 pi-coding-agent
+   * 嵌套 node_modules 的 yaml/bin.mjs）报 `link name is too long; not dumped`；
+   * Windows bsdtar 容忍此类链接，故仅 `CI=true` 时加 `--dereference`（链接物化为实体
+   * 文件，载荷自包含、体积微增）。
    */
-  execFileSync('tar', ['-czf', 'pi-dist.tar.gz', '--format=ustar', '-C', '.', 'pi-dist'], {
+  const tarArgs = ['-czf', 'pi-dist.tar.gz', '--format=ustar', '-C', '.', 'pi-dist'];
+  if (process.env.CI) tarArgs.push('--dereference');
+  execFileSync('tar', tarArgs, {
     cwd: projectRoot, stdio: 'inherit', shell: process.platform === 'win32',
   });
 } catch (err) {

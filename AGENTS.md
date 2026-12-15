@@ -43,8 +43,11 @@
 ## 三、常用命令
 
 ```bash
-# 构建 HAP（本地 hvigor，无 GitHub Actions —— 本工程不适用父工程 012 构建工作流）
-# 需先 ohpm install 依赖，再设 DEVECO_SDK_HOME，经 hvigorw 构建；产物为签名/未签名 HAP
+# 构建 HAP（本地 hvigor，签名材料在本地机器）
+# CI（未签名 HAP）：.github/workflows/build-hap.yml（push main / PR / dispatch）——
+#   ErBWs/setup-ohos@v2 装 Command Line Tools 6.1.1.280（社区镜像 ErBWs/ohos-sdk，sha256 校验），
+#   五段流水线 + hvigorw assembleHap 产出未签名 HAP 工件（签名材料零入库 ⇒ 未签名口径）。
+#   另有 build-payload.yml（只产 pi-dist 工件）；两者互不替代。
 ```
 
 > 具体命令与 `DEVECO_SDK_HOME`/`hvigorw` 的设参见 README「构建」节与 `docs/工程规划.md`。

@@ -1,6 +1,6 @@
 # patches/ — 上游补丁集
 
-> **现状（2026-12-12）**：**4 条**补丁（`patches/v0.22.2/` 为当前生效目录；`0004-sync-daemon-settings-tab` 已于上轮退役：中枢服务对接统一由 `pi-desktop` 提供，本工程不再内嵌 sync-daemon）。`patches/v0.12.1/` 按 v0.12.1 生成；`v0.13.0`、`v0.14.2`、**`v0.15.0`** 为同内容副本；`v0.14.1` 上游 `DirectoryPicker.tsx` 有实质改动（#1462 backdrop 按下追踪）致 `0001-workspace-picker-roots` 上下文漂移，已在 `patches/v0.14.1/` 重出（**保留上游 #1462 修复语义**，在其上重放工作区根 Tab / 面包屑 / 权限归因逻辑），`0002-session-export` 为同内容副本；v0.15.0 补丁领域唯一交集是 session-export（上游 `1fbf6c6` 删除被 pi 1.5.0 迭代模板废弃的 `patchExportHtml()`），与本工程两条补丁的 `exportSession()` 守卫 / `webpackIgnore` 改动区域**不重叠**，故 `patches/v0.14.2/` 两条直接拷贝为 `patches/v0.15.0/`（逐字节相同），已在 pristine v0.15.0 上按序幂等应用验证（累计 dry-run 14/14 全绿，含 ark/android 集合）；旧目录保留可追溯 —— `0001-workspace-picker-roots.patch`（编号 `P203-1`）与 `0002-session-export-in-process-fallback.patch`（编号 `PFIX-1`）。
+> **现状（2026-12-22）**：**4 条**补丁（`patches/v0.23.0/` 为当前生效目录，rebase 记录见 §0.0；`patches/v0.22.2/` 保留可追溯——上游 `pi-web` 已 checkout 至 `v0.23.0` 时构建脚本按 `patches/<tag>/` 自动选取）；`0004-sync-daemon-settings-tab` 已于上轮退役：中枢服务对接统一由 `pi-desktop` 提供，本工程不再内嵌 sync-daemon）。`patches/v0.12.1/` 按 v0.12.1 生成；`v0.13.0`、`v0.14.2`、**`v0.15.0`** 为同内容副本；`v0.14.1` 上游 `DirectoryPicker.tsx` 有实质改动（#1462 backdrop 按下追踪）致 `0001-workspace-picker-roots` 上下文漂移，已在 `patches/v0.14.1/` 重出（**保留上游 #1462 修复语义**，在其上重放工作区根 Tab / 面包屑 / 权限归因逻辑），`0002-session-export` 为同内容副本；v0.15.0 补丁领域唯一交集是 session-export（上游 `1fbf6c6` 删除被 pi 1.5.0 迭代模板废弃的 `patchExportHtml()`），与本工程两条补丁的 `exportSession()` 守卫 / `webpackIgnore` 改动区域**不重叠**，故 `patches/v0.14.2/` 两条直接拷贝为 `patches/v0.15.0/`（逐字节相同），已在 pristine v0.15.0 上按序幂等应用验证（累计 dry-run 14/14 全绿，含 ark/android 集合）；旧目录保留可追溯 —— `0001-workspace-picker-roots.patch`（编号 `P203-1`）与 `0002-session-export-in-process-fallback.patch`（编号 `PFIX-1`）。
 > 本文件 §1 起的历史结论（「本版本为空」）保留可追溯；补丁登记见 §0。
 
 
@@ -21,6 +21,15 @@
 | **载荷门禁** | `assemble-payload` 的 `PI_WEB_PATCH_MARKERS` 含 `platform-plugins` —— 补丁「应用了但没进产物」会被拦下 |
 | **回退方式** | 在同一阶段反向应用；本工程关停/回退脚本按登记清单处理 |
 | **规格 / 设计** | 父工程 `specs/014-plugin-platform/`、`docs/014-插件机制.md` |
+
+## 0.0 v0.23.0 rebase 记录（2026-12-22）
+
+| 项 | 内容 |
+|---|---|
+| 上游基线 | `pi-web` tag **`v0.23.0`**（`3e8d655b`，`Release v0.23.0`） |
+| 生成方式 | 独立 detached worktree `../.tmp/wt-023`；逐条 `git apply`（`0001`/`0003` 先 `--reject` 再手工重放）→ `git add` → `git commit` → `git diff HEAD^ HEAD > patches/v0.23.0/<同名>.patch`；全目录 **UTF-8 / LF** |
+| 冲突与处置 | `0000-plugin-platform`：直接采用 `pi-desktop/patches/v0.23.0/0001-plugin-platform.patch`（两工程语义逐字相同；在 worktree 上干净应用后重生成的补丁与其**逐字节一致**）。`0001-workspace-picker-roots`：1 处拒绝 —— 上游 v0.23.0 把 `lib/directory-browser.ts#getBrowseStartDirectory` 的 `homedir()` 换成 `runtimeHome()`（跨模块包装避开 Next 文件追踪 glob，#2083），手工合并为 `getWorkspaceRoots().find((root) => root.id === "sandbox")?.path || runtimeHome()`，注释同口径改写；其余 hunk 按偏移干净应用。`0002-session-export`：干净应用（上游本轮未触及 `export/route.ts` 守卫区域）。`0003-system-back`：1 处拒绝 —— 上游 v0.23.0 把 `openSettingsSection` 的依赖数组 `[]` 改为 `[isMobile]`（GetStarted / 侧栏重构连带），hunk 上下文漂移，按偏移在 `openSettingsSection` 之后、`handleSidebarToggle` 之前手工重放（`+` 行与旧补丁逐字相同） |
+| 验证 | ① pristine v0.23.0 worktree 按文件名排序依次 `git apply --check` + `git apply` 全绿（4/4）；② 反序 `git apply --reverse` 后 `git status --porcelain` 为空；③ 语义对比（v0.22.2+补丁 worktree vs v0.23.0+补丁 worktree）：`app/api/cwd/browse/route.ts`、`app/api/cwd/workspace-permission/route.ts`、`app/api/sessions/[id]/export/route.ts` **逐字节相同**，`lib/directory-browser.ts` 差异仅为上游 homedir→runtimeHome 重构（含我方合并行），i18n 五包差异全为上游客观新增键（我方 `sidebar.customPath` 等编辑两侧一致），`AppShell.tsx` 的 `pi-back` 块未被上游触及 |
 
 ## 0.0 v0.22.2 rebase 记录（2026-12-12）
 

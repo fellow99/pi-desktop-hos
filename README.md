@@ -15,13 +15,13 @@
 > HarmonyOS device, and the renderer loads the Pi Web UI served by that same-origin server.
 > The UI is reused 100% from upstream; the frontend is not forked.
 
-**Version**: `0.22.2` / `versionCode` `2202` (**built this round; the HAP is unsigned because no local signing material was present**, 406,094,614 B —
+**Version**: `0.23.0` / `versionCode` `2202` (**built this round; the HAP is unsigned because no local signing material was present**, 406,094,614 B —
 device re-verification was not possible this round). The `0.17.0` round's
 signed HAP was device-verified on a real HarmonyOS device (new bundle name `top.fellow99.pi.PiDesktopHos` first
 on-device round: boot / badge `web 0.17.0 · pi 1.5.2` / DeepSeek key / sandbox workspace / text chat /
 image-attachment pipeline byte-verified / git extension local lifecycle / in-process session export — see
 docs/真机验证记录.md round 9; the 0.15.0 and 0.13.0 rounds are recorded there too).
-· **Upstream baseline**: `pi` **v1.10.0** (`Branch_v1.10.0`) + `pi-web` **v0.22.2** (`Branch_v0.22.2`)
+· **Upstream baseline**: `pi` **v1.10.0** (`Branch_v1.10.0`) + `pi-web` **v0.23.0** (`Branch_v0.23.0`)
 · **Runtime**: Electron **37.2.3** (Node **22.17.0** / ABI **v138**; on the HarmonyOS side via the `harmonypc-electron` runtime)
 · **App name / bundle name**: `Pi Desktop` / `top.fellow99.pi.PiDesktopHos`
 
@@ -108,7 +108,7 @@ Key points:
   This is fully transparent to the model and to pi-web presets.
 - **v0.11.1 required zero patches; v0.12.1 adds two**: all 8 registered candidates are covered
   by existing upstream mechanisms or by the shell extensions; v0.12.1 additionally carries two
-  idempotent, reversible patches under [`patches/v0.22.2/`](patches/v0.22.2/) (four since v0.17.0; `patches/v0.12.1/` retained for history) — `0001-workspace-picker-roots`
+  idempotent, reversible patches under [`patches/v0.23.0/`](patches/v0.23.0/) (four since v0.17.0; `patches/v0.12.1/` retained for history) — `0001-workspace-picker-roots`
   (workspace-root tabs in the directory browser) and `0002-session-export-in-process-fallback`
   (session export inside the in-process server). See [patches/README.md](patches/README.md).
 - **Branding is applied to the upstream artifact copy** (requirement 103): UI text, the Logo and
@@ -126,7 +126,7 @@ system, not pi-web's web cards. The three layers stay apart:
 |---|---|---|
 | **pi (agent core)** | TypeScript extensions (`ExtensionAPI`: tools / commands / events / providers), Skills, prompt templates, Themes, Pi Packages, MCP — loaded from `~/.pi/agent/` and `.pi/`, project-trust gated | upstream |
 | **pi-web (browser UI)** | Reuses pi's extension system in-process and adds three integration hooks: web cards (ADR 0008), session-row context-menu, session-liveness keep-alive | upstream |
-| **This shell** | A plugin is an ordinary npm/git package with a `PiDesktop` manifest marker: one Node entry (lifecycle / native / shell-private config) + an optional self-contained UI module (sandboxed iframe) + declarative Settings fields. Slots come from **one upstream patch** (`patches/v0.22.2/0000-plugin-platform.patch`, `P014-1`): right-panel tabs, dynamically registered Settings sections, and same-origin `/api/platform-plugins/*` + SSE | this workspace |
+| **This shell** | A plugin is an ordinary npm/git package with a `PiDesktop` manifest marker: one Node entry (lifecycle / native / shell-private config) + an optional self-contained UI module (sandboxed iframe) + declarative Settings fields. Slots come from **one upstream patch** (`patches/v0.23.0/0000-plugin-platform.patch`, `P014-1`): right-panel tabs, dynamically registered Settings sections, and same-origin `/api/platform-plugins/*` + SSE | this workspace |
 
 - Communication stays on the data-plane discipline: same-origin HTTP up, SSE down — no socket, no extra port.
 - **Dual runtime modes** (Electron shell): plugins run **in-process** or in an **isolated child process**
@@ -143,7 +143,7 @@ container repository):
 ```
 pi-workspace/
 ├── pi/                                 # [submodule] upstream host + SDK, pinned to Branch_v1.10.0
-├── pi-web/                             # [submodule] upstream UI + server, pinned to Branch_v0.22.2
+├── pi-web/                             # [submodule] upstream UI + server, pinned to Branch_v0.23.0
 ├── harmonypc-electron/                 # [submodule] Electron-on-HarmonyOS runtime (shell + manifest)
 ├── harmonypc-electron-versions/        # (plain dir, gitignored) v37 archive + native module material
 ├── assets/                             # parent-project brand assets (logo-1024-with-bg.png / logo.png / logo.svg)

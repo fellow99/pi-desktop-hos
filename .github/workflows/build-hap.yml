@@ -1,7 +1,7 @@
 # build-hap.yml —— CI 构建**未签名** HAP（需求：鸿蒙工程 CI 化）
 #
 # 背景：
-#   - 本地 next build 受上游 v0.22.2（next 16.5.1）webpack 内存回归阻塞（CI runner 可编译；
+#   - 本地 next build 受上游 v0.23.0（next 16.5.1）webpack 内存回归阻塞（CI runner 可编译；
 #     同因由 build-payload.yml 先行的产物流水线承担，本工作流在其后接 hvigor 打包）。
 #   - 签名材料（signing.debug.local.json / release 材料）按纪律**零入库**，CI 不持有 ⇒
 #     hvigorfile.ts 未注入签名配置时如实产出**未签名**包；装机前在本地补签名。
@@ -62,9 +62,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git clone --depth 1 --branch v0.22.2 https://github.com/agegr/pi-web.git ../pi-web
+          git clone --depth 1 --branch v0.23.0 https://github.com/agegr/pi-web.git ../pi-web
           actual=$(git -C ../pi-web rev-parse HEAD)
-          echo "pi-web @ ${actual}（tag v0.22.2，期望 ${PI_WEB_SHA}）"
+          echo "pi-web @ ${actual}（tag v0.23.0，期望 ${PI_WEB_SHA}）"
           [ "${actual}" = "${PI_WEB_SHA}" ] || { echo "::error::pi-web 与钉住的 commit 不一致"; exit 1; }
 
       - name: 克隆兄弟 harmonypc-electron（运行时外壳 ArkTS + manifest；SO 不在 git 树内）

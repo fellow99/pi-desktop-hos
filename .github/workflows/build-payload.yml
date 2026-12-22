@@ -1,7 +1,7 @@
 name: build-payload
 
 # 背景：pi-desktop-hos 的载荷（pi-dist.tar.gz）由 prepare-next.mjs 产出，其中 next build
-# 在本机受上游 v0.22.2（next 16.5.1）webpack 内存回归阻塞（本地 Node 24.22.3 实测依然
+# 在本机受上游 v0.23.0（next 16.5.1）webpack 内存回归阻塞（本地 Node 24.22.3 实测依然
 # OOM，CI runner 37 秒可编译完成）。因此把「补丁应用 + next build + 组装」放到 CI 上，
 # 产出 pi-dist 工件上传；签名与 hvigor 打包仍在本地完成（签名材料在本地机器）。
 
@@ -28,7 +28,7 @@ jobs:
       - name: Clone sibling pi-web（pinned tag + SHA 断言）
         shell: bash
         run: |
-          git clone --depth 1 --branch v0.22.2 https://github.com/agegr/pi-web.git ../pi-web
+          git clone --depth 1 --branch v0.23.0 https://github.com/agegr/pi-web.git ../pi-web
           actual=$(git -C ../pi-web rev-parse HEAD)
           echo "pi-web @ ${actual}（期望 a2d252698c34400704c9bc3bb624ee6025475ed2）"
           [ "$actual" = "a2d252698c34400704c9bc3bb624ee6025475ed2" ] || exit 1
@@ -73,7 +73,7 @@ jobs:
       - name: Upload pi-dist artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: pi-dist-v0.22.2
+          name: pi-dist-v0.23.0
           path: |
             pi-dist.tar.gz
             pi-dist.version

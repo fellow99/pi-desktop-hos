@@ -42,7 +42,7 @@ jobs:
     timeout-minutes: 120   # next build 全量 + 190MB SO copy + hvigor，首跑留足余量
     env:
       PI_SHA: 23b38e60d3506a7fefc2b31db65e680f4d7a8350
-      PI_WEB_SHA: a2d252698c34400704c9bc3bb624ee6025475ed2
+      PI_WEB_SHA: 3e8d655b87823bc652154f357b269d9981085452
       HARMONYPC_ELECTRON_SHA: 37b204871390bfca202c3183701ba329ac107935
     steps:
       # ── 检出 ────────────────────────────────────────────────────────────────

@@ -1,20 +1,6 @@
 {
   "app": {
-    "signingConfigs": [
-      {
-        "name": "default",
-        "type": "HarmonyOS",
-        "material": {
-          "certpath": "C:\\Users\\fello\\.ohos\\config\\default_pi-desktop-hos_BzVPVRO9j-e82vvQgkLw3aUjBiRadTIaMiDig6F8mVc=.cer",
-          "keyAlias": "debugKey",
-          "keyPassword": "0000001BC6B56811AFF9414E1717BD16F954F708AF3E8E48F1044B9399B6EEE643B54C891255CD2853BA66",
-          "profile": "C:\\Users\\fello\\.ohos\\config\\default_pi-desktop-hos_BzVPVRO9j-e82vvQgkLw3aUjBiRadTIaMiDig6F8mVc=.p7b",
-          "signAlg": "SHA256withECDSA",
-          "storeFile": "C:\\Users\\fello\\.ohos\\config\\default_pi-desktop-hos_BzVPVRO9j-e82vvQgkLw3aUjBiRadTIaMiDig6F8mVc=.p12",
-          "storePassword": "0000001B8C57FBEEBD48595DB8481FEE5009862B1D4514EAC2115E2FA7AD8C4E219E6CF9B9052458E4A037"
-        }
-      }
-    ],
+    "signingConfigs": [],
     "products": [
       {
         "name": "default",

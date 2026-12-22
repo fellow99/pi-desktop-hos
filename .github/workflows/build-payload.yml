@@ -30,8 +30,8 @@ jobs:
         run: |
           git clone --depth 1 --branch v0.23.0 https://github.com/agegr/pi-web.git ../pi-web
           actual=$(git -C ../pi-web rev-parse HEAD)
-          echo "pi-web @ ${actual}（期望 a2d252698c34400704c9bc3bb624ee6025475ed2）"
-          [ "$actual" = "a2d252698c34400704c9bc3bb624ee6025475ed2" ] || exit 1
+          echo "pi-web @ ${actual}（期望 3e8d655b87823bc652154f357b269d9981085452）"
+          [ "$actual" = "3e8d655b87823bc652154f357b269d9981085452" ] || exit 1
 
       - name: Node 24（npm ci 与 next build 同版本）
         uses: actions/setup-node@v4

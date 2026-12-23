@@ -20,18 +20,18 @@ jobs:
       - name: Clone sibling pi（pinned tag + SHA 断言）
         shell: bash
         run: |
-          git clone --depth 1 --branch v1.10.0 https://github.com/earendil-works/pi.git ../pi
+          git clone --depth 1 --branch v1.11.0 https://github.com/earendil-works/pi.git ../pi
           actual=$(git -C ../pi rev-parse HEAD)
-          echo "pi @ ${actual}（期望 23b38e60d3506a7fefc2b31db65e680f4d7a8350）"
-          [ "$actual" = "23b38e60d3506a7fefc2b31db65e680f4d7a8350" ] || exit 1
+          echo "pi @ ${actual}（期望 968e93846beaa5c881d32ed95dd8b7be072e323f）"
+          [ "$actual" = "968e93846beaa5c881d32ed95dd8b7be072e323f" ] || exit 1
 
       - name: Clone sibling pi-web（pinned tag + SHA 断言）
         shell: bash
         run: |
-          git clone --depth 1 --branch v0.23.0 https://github.com/agegr/pi-web.git ../pi-web
+          git clone --depth 1 --branch v0.24.1 https://github.com/agegr/pi-web.git ../pi-web
           actual=$(git -C ../pi-web rev-parse HEAD)
-          echo "pi-web @ ${actual}（期望 3e8d655b87823bc652154f357b269d9981085452）"
-          [ "$actual" = "3e8d655b87823bc652154f357b269d9981085452" ] || exit 1
+          echo "pi-web @ ${actual}（期望 216256170b09d537383fa568cd27c1303ed8bfb4）"
+          [ "$actual" = "216256170b09d537383fa568cd27c1303ed8bfb4" ] || exit 1
 
       - name: Node 24（npm ci 与 next build 同版本）
         uses: actions/setup-node@v4
@@ -73,7 +73,7 @@ jobs:
       - name: Upload pi-dist artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: pi-dist-v0.23.0
+          name: pi-dist-v0.24.1
           path: |
             pi-dist.tar.gz
             pi-dist.version

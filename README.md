@@ -107,11 +107,10 @@ Key points:
   decides completion **from stdout alone**, never waiting for process events that never arrive;
   `find` / `grep` use a pure-JS directory walk with **zero `fd`/`rg` and zero child processes**.
   This is fully transparent to the model and to pi-web presets.
-- **v0.11.1 required zero patches; v0.12.1 adds two**: all 8 registered candidates are covered
-  by existing upstream mechanisms or by the shell extensions; v0.12.1 additionally carries two
-  idempotent, reversible patches under [`patches/v0.24.1/`](patches/v0.24.1/) (four since v0.17.0; `patches/v0.12.1/` retained for history) — `0001-workspace-picker-roots`
-  (workspace-root tabs in the directory browser) and `0002-session-export-in-process-fallback`
-  (session export inside the in-process server). See [patches/README.md](patches/README.md).
+- **Registered patches at v0.24.1 — four** (`patches/v0.24.1/`, all idempotent and reversible; `patches/v0.12.1/` retained for history): `0000-plugin-platform`
+  (the shell plugin platform, `P014-1`), `0001-workspace-picker-roots` (workspace-root tabs in the directory browser),
+  `0002-session-export-in-process-fallback` (session export inside the in-process server) and `0003-system-back`
+  (hardware/system back navigation). See [patches/README.md](patches/README.md).
 - **Branding is applied to the upstream artifact copy** (requirement 103): UI text, the Logo and
   every icon slot use parent-project assets, and the home page's new-version check is disabled;
   `pi` / `pi-web` / `harmonypc-electron` are **untouched**.

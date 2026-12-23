@@ -1,6 +1,6 @@
 # patches/ — 上游补丁集
 
-> **现状（2026-12-22）**：**4 条**补丁（`patches/v0.23.0/` 为当前生效目录，rebase 记录见 §0.0；`patches/v0.22.2/` 保留可追溯——上游 `pi-web` 已 checkout 至 `v0.23.0` 时构建脚本按 `patches/<tag>/` 自动选取）；`0004-sync-daemon-settings-tab` 已于上轮退役：中枢服务对接统一由 `pi-desktop` 提供，本工程不再内嵌 sync-daemon）。`patches/v0.12.1/` 按 v0.12.1 生成；`v0.13.0`、`v0.14.2`、**`v0.15.0`** 为同内容副本；`v0.14.1` 上游 `DirectoryPicker.tsx` 有实质改动（#1462 backdrop 按下追踪）致 `0001-workspace-picker-roots` 上下文漂移，已在 `patches/v0.14.1/` 重出（**保留上游 #1462 修复语义**，在其上重放工作区根 Tab / 面包屑 / 权限归因逻辑），`0002-session-export` 为同内容副本；v0.15.0 补丁领域唯一交集是 session-export（上游 `1fbf6c6` 删除被 pi 1.5.0 迭代模板废弃的 `patchExportHtml()`），与本工程两条补丁的 `exportSession()` 守卫 / `webpackIgnore` 改动区域**不重叠**，故 `patches/v0.14.2/` 两条直接拷贝为 `patches/v0.15.0/`（逐字节相同），已在 pristine v0.15.0 上按序幂等应用验证（累计 dry-run 14/14 全绿，含 ark/android 集合）；旧目录保留可追溯 —— `0001-workspace-picker-roots.patch`（编号 `P203-1`）与 `0002-session-export-in-process-fallback.patch`（编号 `PFIX-1`）。
+> **现状（2026-12-24）**：**4 条**补丁（`patches/v0.24.1/` 为当前生效目录，rebase 记录见 §0.0；`patches/v0.23.0/` 保留可追溯——上游 `pi-web` 已 checkout 至 `v0.24.1` 时构建脚本按 `patches/<tag>/` 自动选取）；`0004-sync-daemon-settings-tab` 已于上轮退役：中枢服务对接统一由 `pi-desktop` 提供，本工程不再内嵌 sync-daemon）。`patches/v0.12.1/` 按 v0.12.1 生成；`v0.13.0`、`v0.14.2`、**`v0.15.0`** 为同内容副本；`v0.14.1` 上游 `DirectoryPicker.tsx` 有实质改动（#1462 backdrop 按下追踪）致 `0001-workspace-picker-roots` 上下文漂移，已在 `patches/v0.14.1/` 重出（**保留上游 #1462 修复语义**，在其上重放工作区根 Tab / 面包屑 / 权限归因逻辑），`0002-session-export` 为同内容副本；v0.15.0 补丁领域唯一交集是 session-export（上游 `1fbf6c6` 删除被 pi 1.5.0 迭代模板废弃的 `patchExportHtml()`），与本工程两条补丁的 `exportSession()` 守卫 / `webpackIgnore` 改动区域**不重叠**，故 `patches/v0.14.2/` 两条直接拷贝为 `patches/v0.15.0/`（逐字节相同），已在 pristine v0.15.0 上按序幂等应用验证（累计 dry-run 14/14 全绿，含 ark/android 集合）；旧目录保留可追溯 —— `0001-workspace-picker-roots.patch`（编号 `P203-1`）与 `0002-session-export-in-process-fallback.patch`（编号 `PFIX-1`）。
 > 本文件 §1 起的历史结论（「本版本为空」）保留可追溯；补丁登记见 §0。
 
 
@@ -21,6 +21,16 @@
 | **载荷门禁** | `assemble-payload` 的 `PI_WEB_PATCH_MARKERS` 含 `platform-plugins` —— 补丁「应用了但没进产物」会被拦下 |
 | **回退方式** | 在同一阶段反向应用；本工程关停/回退脚本按登记清单处理 |
 | **规格 / 设计** | 父工程 `specs/014-plugin-platform/`、`docs/014-插件机制.md` |
+
+## 0.0 v0.24.1 rebase 记录（2026-12-24）
+
+| 项 | 内容 |
+|---|---|
+| 上游基线 | `pi-web` tag **`v0.24.1`**（annotated tag，commit `216256170b09d537383fa568cd27c1303ed8bfb4`，`Release v0.24.1`）· `pi` tag **`v1.11.0`**（`968e93846beaa5c881d32ed95dd8b7be072e323f`，`Release v1.11.0`） |
+| 生成方式 | 独立 detached worktree（**绝对路径** `pi-desktop-hos/.tmp/wt-0241`，`git -C ../pi-web worktree add --detach <abs> v0.24.1`；先确认 HEAD=`21625617` 且工作树干净）；4 条 `patches/v0.23.0/` 补丁按文件名排序依次 `git apply --reject --whitespace=nowarn` → 全部干净应用（零 `.rej`，仅上下文行号偏移）→ 逐条 `git add -A` → `git -c user.name=fellow99 -c user.email=fellow99@163.com commit` → `git diff HEAD^ HEAD > patches/v0.24.1/<同名>.patch`；全目录 **UTF-8 / LF** |
+| 上游变更（v0.23.0→v0.24.1） | 197 文件，+9446/−1079：`pi` 升级 **v1.11.0**；通知开关（浏览器通知 / 回合完成 / 需输入，#2171）；顶栏面板在外部按压或 Esc 时关闭（#2205）；工具卡片 diff / 图片随其余输出默认折叠（`8a119efe`）；子 agent 环境隔离加固（#2175 子 agent shell 命令环境消毒、#2176 worktree 隔离守卫子目录与只读会话） |
+| 冲突与处置 | 本壳 4 条**全部干净应用、零手工重放**（与 `pi-desktop` 同轮 v0.24.1 rebase 先例一致）：上游本轮未重写本补丁所有权区域（`components/DirectoryPicker.tsx` / `lib/directory-browser.ts` / `app/api/cwd/**` / `app/api/sessions/[id]/export/route.ts` / `lib/i18n/messages/**`）；`components/AppShell.tsx` 上游改动面大，但 `0000` 的 plugin import / `0003` 的 `pi-back` 监听 hunk 上下文完整、按偏移落地；`0000` 新建的 11 个文件（6 个 `/api/platform-plugins/**` 路由 + `PluginTab.tsx` / `PluginSettingsSection.tsx` / `lib/plugin-registry.ts` / `lib/plugin-host-bridge.ts`）零漂移 |
+| 验证 | ① pristine v0.24.1 worktree（`.tmp/wt-verify-0241`）按文件名排序依次 `git apply --check` + `git apply` 全绿（4/4，后序依赖前序）；② 反序 `git apply --reverse` 后 `git status --porcelain` 为空；③ 树一致性：v0.24.1 补丁按序应用后 `write-tree` 与生成提交树（`23ccd3b9`）逐字节一致；收尾两个 worktree 均 `worktree remove --force` 清理 |
 
 ## 0.0 v0.23.0 rebase 记录（2026-12-22）
 

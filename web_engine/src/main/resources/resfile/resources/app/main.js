@@ -717,8 +717,6 @@ function resolvePassword() {
  * lib/request-security.ts 在**每个请求**时读它们（Host 白名单 + 密码闸门）。
  */
 async function startServer({ dir, hostname, port, password }) {
-  rotatePreviewSecrets(dir);
-
   process.env.PI_WEB_HOSTNAME = hostname;
   process.env.PI_WEB_PASSWORD = password;
   process.env.NODE_ENV = process.env.NODE_ENV || 'production';
@@ -1254,6 +1252,9 @@ app.whenReady().then(async () => {
   try {
     setStage('物化壳预置扩展 / 技能（copy，不建 symlink）');
     materializeBundledResources();
+    // 预览密钥轮换必须先于任何启动候选（含子进程兜底）：失败即中止启动，绝不带着旧密钥起 Next。
+    setStage('轮换预览密钥（失败即中止）');
+    rotatePreviewSecrets(state.piDistRoot);
 
     const password = resolvePassword();
     state.password = password;

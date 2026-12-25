@@ -1,6 +1,6 @@
 # patches/ — 上游补丁集
 
-> **现状（2026-12-24）**：**4 条**补丁（`patches/v0.24.1/` 为当前生效目录，rebase 记录见 §0.0；`patches/v0.23.0/` 保留可追溯——上游 `pi-web` 已 checkout 至 `v0.24.1` 时构建脚本按 `patches/<tag>/` 自动选取）；`0004-sync-daemon-settings-tab` 已于上轮退役：中枢服务对接统一由 `pi-desktop` 提供，本工程不再内嵌 sync-daemon）。`patches/v0.12.1/` 按 v0.12.1 生成；`v0.13.0`、`v0.14.2`、**`v0.15.0`** 为同内容副本；`v0.14.1` 上游 `DirectoryPicker.tsx` 有实质改动（#1462 backdrop 按下追踪）致 `0001-workspace-picker-roots` 上下文漂移，已在 `patches/v0.14.1/` 重出（**保留上游 #1462 修复语义**，在其上重放工作区根 Tab / 面包屑 / 权限归因逻辑），`0002-session-export` 为同内容副本；v0.15.0 补丁领域唯一交集是 session-export（上游 `1fbf6c6` 删除被 pi 1.5.0 迭代模板废弃的 `patchExportHtml()`），与本工程两条补丁的 `exportSession()` 守卫 / `webpackIgnore` 改动区域**不重叠**，故 `patches/v0.14.2/` 两条直接拷贝为 `patches/v0.15.0/`（逐字节相同），已在 pristine v0.15.0 上按序幂等应用验证（累计 dry-run 14/14 全绿，含 ark/android 集合）；旧目录保留可追溯 —— `0001-workspace-picker-roots.patch`（编号 `P203-1`）与 `0002-session-export-in-process-fallback.patch`（编号 `PFIX-1`）。
+> **现状（2026-12-25）**：**4 条**补丁（`patches/v0.25.0/` 为当前生效目录，rebase 记录见 §0.0；旧目录保留可追溯——上游 `pi-web` 已 checkout 至 `v0.24.1` 时构建脚本按 `patches/<tag>/` 自动选取）；`0004-sync-daemon-settings-tab` 已于上轮退役：中枢服务对接统一由 `pi-desktop` 提供，本工程不再内嵌 sync-daemon）。`patches/v0.12.1/` 按 v0.12.1 生成；`v0.13.0`、`v0.14.2`、**`v0.15.0`** 为同内容副本；`v0.14.1` 上游 `DirectoryPicker.tsx` 有实质改动（#1462 backdrop 按下追踪）致 `0001-workspace-picker-roots` 上下文漂移，已在 `patches/v0.14.1/` 重出（**保留上游 #1462 修复语义**，在其上重放工作区根 Tab / 面包屑 / 权限归因逻辑），`0002-session-export` 为同内容副本；v0.15.0 补丁领域唯一交集是 session-export（上游 `1fbf6c6` 删除被 pi 1.5.0 迭代模板废弃的 `patchExportHtml()`），与本工程两条补丁的 `exportSession()` 守卫 / `webpackIgnore` 改动区域**不重叠**，故 `patches/v0.14.2/` 两条直接拷贝为 `patches/v0.15.0/`（逐字节相同），已在 pristine v0.15.0 上按序幂等应用验证（累计 dry-run 14/14 全绿，含 ark/android 集合）；旧目录保留可追溯 —— `0001-workspace-picker-roots.patch`（编号 `P203-1`）与 `0002-session-export-in-process-fallback.patch`（编号 `PFIX-1`）。
 > 本文件 §1 起的历史结论（「本版本为空」）保留可追溯；补丁登记见 §0。
 
 
@@ -10,9 +10,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文件 | `patches/v0.22.0/0000-plugin-platform.patch`（UTF-8 / LF，**与 `pi-desktop` 的同名补丁逐字相同**） |
+| 文件 | `patches/v0.25.0/0000-plugin-platform.patch`（UTF-8 / LF，**与 `pi-desktop` 的同名补丁逐字相同**） |
 | 全局编号 | `P014-1` |
-| 打补丁的上游 | `pi-web` tag **`v0.22.0`**（`50ce24a3`） |
+| 打补丁的上游 | `pi-web` tag **`v0.25.0`**（`167d493f`） |
 | 为什么编号是 `0000-` | 本工程 v0.22.0 目录下已有 `0001`–`0008`；该补丁与它们**无交集**（只新增文件 + 7 处最小插入），但必须先落，故用 `0000` 前缀，避免与既有编号冲突、也不打乱既有补丁的文件名 |
 | **触发条件** | 需求 `014-plugin-platform`：pi-web 无 UI 插件插槽（ADR 0008 收窄；CONTRIBUTING 拒收 UI slots beyond a web card）。插件平台需要面板标签页槽与**可动态注册**的设置分区 |
 | **实施时机** | 构建期，与其它补丁同一阶段：`prepare-next` / `assemble-payload` 的补丁阶段按文件名排序幂等应用，构建后回退；`../pi-web` 在构建窗口外保持 pristine |

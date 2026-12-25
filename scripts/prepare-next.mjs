@@ -103,7 +103,7 @@ if (!existsSync(piWebRoot)) {
   fail(`pi-web 未找到：${piWebRoot}（期望与 pi-desktop-hos 同级；上游基线 pi-web v0.25.0）`);
 }
 if (!existsSync(piRoot)) {
-  fail(`pi 未找到：${piRoot}（期望与 pi-desktop-hos 同级；上游基线 pi v1.9.0，pi-web 的 @earendil-works/* 由它解析）`);
+  fail(`pi 未找到：${piRoot}（期望与 pi-desktop-hos 同级；上游基线 pi v1.11.0，pi-web 的 @earendil-works/* 由它解析）`);
 }
 const piWebPkgPath = join(piWebRoot, 'package.json');
 if (!existsSync(piWebPkgPath)) fail(`pi-web/package.json 不存在：${piWebPkgPath}`);

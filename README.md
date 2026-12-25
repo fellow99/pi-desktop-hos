@@ -221,7 +221,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-release.ps1   # release-s
 
 > Branding only touches **this project's own artifacts** (`AppScope/`, overlay sources, the
 > `pi-dist/` copy); upstream `../pi`, `../pi-web` and `../harmonypc-electron` are **untouched**
-> (`patches/v0.25.0/` holds the two registered patches). To regenerate brand assets alone (after changing `../assets/`):
+> (`patches/v0.25.0/` holds the four registered patches). To regenerate brand assets alone (after changing `../assets/`):
 > `node scripts/brand-assets.mjs`; missing assets cause a **hard failure**, never a silent
 > downgrade. See `specs/013-branding/` and `docs/media-placeholder-icons.md`.
 

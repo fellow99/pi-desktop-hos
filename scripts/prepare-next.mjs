@@ -5,7 +5,7 @@
  * 流程：前置检查 →（node_modules 缺失时）npm ci → next build --webpack → 裁剪平台特定原生件
  *      → 轮换预览密钥 → 断言 .next/BUILD_ID。
  *
- * 前置：同级目录存在 ../pi-web（v0.24.1）与 ../pi（pi v1.11.0，npm 从它解析 @earendil-works/*）。
+ * 前置：同级目录存在 ../pi-web（v0.25.0）与 ../pi（pi v1.11.0，npm 从它解析 @earendil-works/*）。
  *
  * 为什么必须裁剪：`.next` 必须在能完整安装依赖的宿主机上构建，产物里因此混入宿主平台的原生件；
  * 它们在 HarmonyOS aarch64 上永远加载不了，白占 HAP 体积（且 §8.2 已决定终端面板 v1 降级）。
@@ -23,7 +23,7 @@ const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const piWebRoot = resolve(projectRoot, '../pi-web');
 const piRoot = resolve(projectRoot, '../pi');
 
-const EXPECTED_PI_WEB_VERSION = '0.24.1';
+const EXPECTED_PI_WEB_VERSION = '0.25.0';
 const LOG = '[prepare-next]';
 
 const KEEP_PATH_MARKERS = ['linux-arm64', 'arm64', 'ohos'];
@@ -100,7 +100,7 @@ function* walkFiles(dir) {
 // ── 0. 前置检查 ───────────────────────────────────────────────────────
 banner('0. 前置检查');
 if (!existsSync(piWebRoot)) {
-  fail(`pi-web 未找到：${piWebRoot}（期望与 pi-desktop-hos 同级；上游基线 pi-web v0.24.1）`);
+  fail(`pi-web 未找到：${piWebRoot}（期望与 pi-desktop-hos 同级；上游基线 pi-web v0.25.0）`);
 }
 if (!existsSync(piRoot)) {
   fail(`pi 未找到：${piRoot}（期望与 pi-desktop-hos 同级；上游基线 pi v1.9.0，pi-web 的 @earendil-works/* 由它解析）`);
@@ -284,7 +284,7 @@ function applyUpstreamPatches(piWebDir, tag) {
   return applied;
 }
 
-const PI_WEB_PATCH_TAG = 'v0.24.1';
+const PI_WEB_PATCH_TAG = 'v0.25.0';
 const patchesApplied = applyUpstreamPatches(piWebRoot, PI_WEB_PATCH_TAG);
 console.log(`${LOG} 本轮新应用补丁 ${patchesApplied} 条（目录 patches/${PI_WEB_PATCH_TAG}/）`);
 
@@ -362,15 +362,12 @@ try {
   const rotate = require(rotatePath);
   const result = rotate.rotatePreviewSecrets(nextDir);
   if (result && result.ok) {
-    console.log(`${LOG} .next/prerender-manifest.json 预览密钥已轮换`);
+    console.log(`${LOG} 预览密钥已轮换（.next/prerender-manifest.json 与 .next/server/preview-props.json）`);
   } else {
-    const warning = typeof rotate.getRotationWarning === 'function'
-      ? rotate.getRotationWarning(result && result.reason)
-      : `原因：${result && result.reason}`;
-    console.warn(`${LOG} ⚠ 轮换失败：\n${warning}`);
+    fail(`预览密钥轮换失败（${result && result.file ? result.file : 'unknown'}）：${result && result.reason}`);
   }
 } catch (err) {
-  console.warn(`${LOG} ⚠ 轮换异常（不阻断构建，主进程启动时会再轮换一次）：${err.message}`);
+  fail(`预览密钥轮换异常：${err.message}`);
 }
 
 // ── 5. 产物断言 ───────────────────────────────────────────────────────

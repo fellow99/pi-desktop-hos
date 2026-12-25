@@ -570,13 +570,11 @@ function rotatePreviewSecrets(piDistRoot) {
   }
   const result = mod.rotatePreviewSecrets(join(piDistRoot, '.next'));
   if (result && result.ok) {
-    logInfo('预览密钥已轮换（.next/prerender-manifest.json）');
-  } else {
-    const warning = typeof mod.getRotationWarning === 'function'
-      ? mod.getRotationWarning(result && result.reason)
-      : `原因：${result && result.reason}`;
-    logWarn(`预览密钥轮换失败：\n${warning}`);
+    logInfo('预览密钥已轮换（.next/prerender-manifest.json 与 .next/server/preview-props.json）');
+    return;
   }
+  const where = result && result.file ? `${result.file}：` : '';
+  throw new Error(`预览密钥轮换失败，拒绝启动 Next（${where}${(result && result.reason) || '未知'}）`);
 }
 
 /** CJS require，必要时退 ESM 动态 import（Next 16 的 dist 仍有 CJS，但不做假设）。 */

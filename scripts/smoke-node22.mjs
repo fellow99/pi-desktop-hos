@@ -248,13 +248,17 @@ async function main() {
   // 与 main.js 相同：起服务前必须轮换预览密钥。
   const rotatePath = join(payloadDir, 'bin', 'rotate-preview-secrets.js');
   if (!existsSync(rotatePath)) {
-    record('预览密钥轮换', 'SKIP', `未找到 ${rotatePath}（② 的实现在 prepare-next.mjs 里已做过）`);
+    record('预览密钥轮换', 'FAIL', `未找到 ${rotatePath}`);
+    return;
   } else {
     try {
       const rotate = require(rotatePath);
       const result = rotate.rotatePreviewSecrets(join(payloadDir, '.next'));
-      record('预览密钥轮换', result && result.ok ? 'PASS' : 'SKIP',
-        result && result.ok ? '.next/prerender-manifest.json 已轮换' : `reason=${result && result.reason}`);
+      if (!result || !result.ok) {
+        record('预览密钥轮换', 'FAIL', `reason=${result && result.reason}${result && result.file ? ` file=${result.file}` : ''}`);
+        return;
+      }
+      record('预览密钥轮换', 'PASS', '.next/prerender-manifest.json 与 .next/server/preview-props.json 已轮换');
     } catch (err) {
       record('预览密钥轮换', 'FAIL', describeError(err));
       return;

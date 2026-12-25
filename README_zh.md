@@ -13,11 +13,11 @@
 > 在鸿蒙设备的 Electron 主进程内承载 **Pi Web**（`pi-web` 的 Next 服务器，含 agent 与 `/api/*`），
 > 渲染层同源加载该服务端提供的 Pi Web UI，界面 100% 复用上游，不 fork 前端。
 
-**版本**：`0.24.1` / `versionCode` `2401`（**本轮已构建；因本地签名材料缺失，产出未签名 HAP，406,094,614 B**；
+**版本**：`0.25.0` / `versionCode` `2500`（**本轮已构建；因本地签名材料缺失，产出未签名 HAP，366,169,687 B**；
 本轮无可用鸿蒙测试设备，真机复验待后续）。0.17.0 轮的签名 HAP 已在真机验证（`3QC0226526001227`）：启动/进程/渲染/版本徽标 `web 0.17.0 · pi 1.5.2`、
 DeepSeek Key、沙箱工作区、文本对话、图片附件链路、Git 扩展本地生命周期、进程内会话导出 —— 见
 [docs/真机验证记录.md](docs/真机验证记录.md) 第 9 轮；0.15.0 与 0.13.0 轮亦记录于该文件。
-· **上游基线**：`pi` **v1.11.0**（`Branch_v1.11.0`）+ `pi-web` **v0.24.1**（`Branch_v0.24.1`）
+· **上游基线**：`pi` **v1.11.0**（`Branch_v1.11.0`）+ `pi-web` **v0.25.0**（`Branch_v0.25.0`）
 · **运行时**：Electron **37.2.3**（Node **22.17.0** / ABI **v138**；HarmonyOS 侧经 `harmonypc-electron` 运行时）
 · **应用名 / 包名**：`Pi Desktop` / `top.fellow99.pi.PiDesktopHos`
 
@@ -97,6 +97,20 @@ CLI / RPC / JSON / SDK 四种集成入口。`Pi Web` 是它的本地浏览器界
   并禁用首页的新版本检测；`pi` / `pi-web` / `harmonypc-electron` **零改动**。
 - **上架合规的低成本项已前置**：不声明浏览器语义（`browsable` / `viewData`），
   所有外部网页统一走 ArkWeb 外链页。
+
+## 插件机制（需求 014-plugin-platform）
+
+与 `pi-desktop` 同套契约，本壳也承载**专属插件平台** —— 三层机制各归各位：
+
+| 层 | 机制 | 归属 |
+|---|---|---|
+| **pi（agent 内核）** | TS 扩展（`ExtensionAPI`：工具/命令/事件/provider）、Skills、prompt 模板、主题、Pi Packages、MCP —— 从 `~/.pi/agent/` 与 `.pi/` 加载，项目信任门控 | 上游 |
+| **pi-web（浏览器 UI）** | 进程内复用 pi 扩展系统（`ctx.mode="tui"`），另有唯一自有通道 web 卡片（ADR 0008）与三个嵌入方钩子：会话行右键菜单替换、会话保活注册表、关闭宽限期 | 上游 |
+| **本壳** | 插件 = 带 `PiDesktop` manifest 标识的普通 npm/git 包：一个 Node 入口 + 可选自包含 UI 模块（沙箱 iframe）+ 声明式设置分区。槽位来自**一条上游补丁**（`patches/v0.25.0/0000-plugin-platform.patch`，`P014-1`）：右面板标签页、动态注册设置分区、同源 `/api/platform-plugins/*` + SSE | 本工作区 |
+
+- **三层一句话**：pi = harness 扩展系统；pi-web = 进程内复用该扩展系统 + web cards + 嵌入方钩子；本壳 = `PiDesktop` manifest 路由、npm/git 包、构建期补丁开槽位（同源 `/api/platform-plugins/*` + SSE）。
+- Electron 壳插件可跑在独立进程并由 IPC 网关硬强制权限；安装隔离于 `~/.pi-desktop/plugins-install/`，绝不污染 `~/.pi/agent`。
+- **设计与契约**：[`../docs/014-插件机制.md`](../docs/014-插件机制.md) · [`../specs/014-plugin-platform/`](../specs/014-plugin-platform/)。
 
 ## 目录结构
 

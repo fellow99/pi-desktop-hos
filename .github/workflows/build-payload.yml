@@ -28,10 +28,10 @@ jobs:
       - name: Clone sibling pi-web（pinned tag + SHA 断言）
         shell: bash
         run: |
-          git clone --depth 1 --branch v0.24.1 https://github.com/agegr/pi-web.git ../pi-web
+          git clone --depth 1 --branch v0.25.0 https://github.com/agegr/pi-web.git ../pi-web
           actual=$(git -C ../pi-web rev-parse HEAD)
-          echo "pi-web @ ${actual}（期望 216256170b09d537383fa568cd27c1303ed8bfb4）"
-          [ "$actual" = "216256170b09d537383fa568cd27c1303ed8bfb4" ] || exit 1
+          echo "pi-web @ ${actual}（期望 167d493f94a52682f70fe63bbc918cd8792886b7）"
+          [ "$actual" = "167d493f94a52682f70fe63bbc918cd8792886b7" ] || exit 1
 
       - name: Node 24（npm ci 与 next build 同版本）
         uses: actions/setup-node@v4
@@ -73,7 +73,7 @@ jobs:
       - name: Upload pi-dist artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: pi-dist-v0.24.1
+          name: pi-dist-v0.25.0
           path: |
             pi-dist.tar.gz
             pi-dist.version

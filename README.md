@@ -15,14 +15,14 @@
 > HarmonyOS device, and the renderer loads the Pi Web UI served by that same-origin server.
 > The UI is reused 100% from upstream; the frontend is not forked.
 
-**Version**: `0.24.1` / `versionCode` `2401` (**built this round; the HAP is unsigned because no local signing material was present** —
+**Version**: `0.25.0` / `versionCode` `2500` (**built this round; the HAP is unsigned because no local signing material was present** —
 device re-verification was not possible this round; host-side `smoke-node22`: **8 PASS / 2 SKIP / 0 FAIL**,
 the Node-version item SKIPped because this machine has no Node 22, released with `--allow-any-node`). The `0.17.0` round's
 signed HAP was device-verified on a real HarmonyOS device (new bundle name `top.fellow99.pi.PiDesktopHos` first
 on-device round: boot / badge `web 0.17.0 · pi 1.5.2` / DeepSeek key / sandbox workspace / text chat /
 image-attachment pipeline byte-verified / git extension local lifecycle / in-process session export — see
 docs/真机验证记录.md round 9; the 0.15.0 and 0.13.0 rounds are recorded there too).
-· **Upstream baseline**: `pi` **v1.11.0** (`Branch_v1.11.0`) + `pi-web` **v0.24.1** (`Branch_v0.24.1`)
+· **Upstream baseline**: `pi` **v1.11.0** (`Branch_v1.11.0`) + `pi-web` **v0.25.0** (`Branch_v0.25.0`)
 · **Runtime**: Electron **37.2.3** (Node **22.17.0** / ABI **v138**; on the HarmonyOS side via the `harmonypc-electron` runtime)
 · **App name / bundle name**: `Pi Desktop` / `top.fellow99.pi.PiDesktopHos`
 
@@ -107,7 +107,7 @@ Key points:
   decides completion **from stdout alone**, never waiting for process events that never arrive;
   `find` / `grep` use a pure-JS directory walk with **zero `fd`/`rg` and zero child processes**.
   This is fully transparent to the model and to pi-web presets.
-- **Registered patches at v0.24.1 — four** (`patches/v0.24.1/`, all idempotent and reversible; `patches/v0.12.1/` retained for history): `0000-plugin-platform`
+- **Registered patches at v0.25.0 — four** (`patches/v0.25.0/`, all idempotent and reversible; `patches/v0.12.1/` retained for history): `0000-plugin-platform`
   (the shell plugin platform, `P014-1`), `0001-workspace-picker-roots` (workspace-root tabs in the directory browser),
   `0002-session-export-in-process-fallback` (session export inside the in-process server) and `0003-system-back`
   (hardware/system back navigation). See [patches/README.md](patches/README.md).
@@ -126,7 +126,7 @@ system, not pi-web's web cards. The three layers stay apart:
 |---|---|---|
 | **pi (agent core)** | TypeScript extensions (`ExtensionAPI`: tools / commands / events / providers), Skills, prompt templates, Themes, Pi Packages, MCP — loaded from `~/.pi/agent/` and `.pi/`, project-trust gated | upstream |
 | **pi-web (browser UI)** | Reuses pi's extension system in-process (`ctx.mode="tui"`) and adds its own channel — web cards (ADR 0008) — plus three embedder hooks: session-row context-menu replacement, session-liveness keep-alive registry, close grace | upstream |
-| **This shell** | A plugin is an ordinary npm/git package with a `PiDesktop` manifest marker: one Node entry (lifecycle / native / shell-private config) + an optional self-contained UI module (sandboxed iframe) + declarative Settings fields. Slots come from **one upstream patch** (`patches/v0.24.1/0000-plugin-platform.patch`, `P014-1`): right-panel tabs, dynamically registered Settings sections, and same-origin `/api/platform-plugins/*` + SSE | this workspace |
+| **This shell** | A plugin is an ordinary npm/git package with a `PiDesktop` manifest marker: one Node entry (lifecycle / native / shell-private config) + an optional self-contained UI module (sandboxed iframe) + declarative Settings fields. Slots come from **one upstream patch** (`patches/v0.25.0/0000-plugin-platform.patch`, `P014-1`): right-panel tabs, dynamically registered Settings sections, and same-origin `/api/platform-plugins/*` + SSE | this workspace |
 
 - Communication stays on the data-plane discipline: same-origin HTTP up, SSE down — no socket, no extra port.
 - **Dual runtime modes** (Electron shell): plugins run **in-process** or in an **isolated child process**
@@ -143,7 +143,7 @@ container repository):
 ```
 pi-workspace/
 ├── pi/                                 # [submodule] upstream host + SDK, pinned to Branch_v1.11.0
-├── pi-web/                             # [submodule] upstream UI + server, pinned to Branch_v0.24.1
+├── pi-web/                             # [submodule] upstream UI + server, pinned to Branch_v0.25.0
 ├── harmonypc-electron/                 # [submodule] Electron-on-HarmonyOS runtime (shell + manifest)
 ├── harmonypc-electron-versions/        # (plain dir, gitignored) v37 archive + native module material
 ├── assets/                             # parent-project brand assets (logo-1024-with-bg.png / logo.png / logo.svg)
@@ -221,7 +221,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-release.ps1   # release-s
 
 > Branding only touches **this project's own artifacts** (`AppScope/`, overlay sources, the
 > `pi-dist/` copy); upstream `../pi`, `../pi-web` and `../harmonypc-electron` are **untouched**
-> (`patches/v0.24.1/` holds the two registered patches). To regenerate brand assets alone (after changing `../assets/`):
+> (`patches/v0.25.0/` holds the two registered patches). To regenerate brand assets alone (after changing `../assets/`):
 > `node scripts/brand-assets.mjs`; missing assets cause a **hard failure**, never a silent
 > downgrade. See `specs/013-branding/` and `docs/media-placeholder-icons.md`.
 

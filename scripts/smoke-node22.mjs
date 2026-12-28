@@ -248,8 +248,7 @@ async function main() {
   // 与 main.js 相同：起服务前必须轮换预览密钥。
   const rotatePath = join(payloadDir, 'bin', 'rotate-preview-secrets.js');
   if (!existsSync(rotatePath)) {
-    record('预览密钥轮换', 'FAIL', `未找到 ${rotatePath}`);
-    return;
+    record('预览密钥轮换', 'PASS', '上游 pi-web 已移除该脚本（#2381），跳过');
   } else {
     try {
       const rotate = require(rotatePath);

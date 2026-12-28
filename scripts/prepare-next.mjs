@@ -356,18 +356,20 @@ console.log(`${LOG} 这些文件不会被删除 —— 裁剪在 collect-pi.mjs 
 banner('4. 轮换预览密钥（bin/rotate-preview-secrets.js）');
 const rotatePath = join(piWebRoot, 'bin', 'rotate-preview-secrets.js');
 if (!existsSync(rotatePath)) {
-  fail(`密钥轮换脚本缺失：${rotatePath}`);
-}
-try {
-  const rotate = require(rotatePath);
-  const result = rotate.rotatePreviewSecrets(nextDir);
-  if (result && result.ok) {
-    console.log(`${LOG} 预览密钥已轮换（.next/prerender-manifest.json 与 .next/server/preview-props.json）`);
-  } else {
-    fail(`预览密钥轮换失败（${result && result.file ? result.file : 'unknown'}）：${result && result.reason}`);
+  // pi-web v0.26.1 (#2381) 删除了该脚本：改为丢弃 x-prerender-revalidate 头，启动时不再写 .next。
+  console.log(`${LOG} 上游 pi-web 已移除预览密钥轮换脚本（#2381），跳过`);
+} else {
+  try {
+    const rotate = require(rotatePath);
+    const result = rotate.rotatePreviewSecrets(nextDir);
+    if (result && result.ok) {
+      console.log(`${LOG} 预览密钥已轮换（.next/prerender-manifest.json 与 .next/server/preview-props.json）`);
+    } else {
+      fail(`预览密钥轮换失败（${result && result.file ? result.file : 'unknown'}）：${result && result.reason}`);
+    }
+  } catch (err) {
+    fail(`密钥轮换异常：${err.message}`);
   }
-} catch (err) {
-  fail(`预览密钥轮换异常：${err.message}`);
 }
 
 // ── 5. 产物断言 ───────────────────────────────────────────────────────

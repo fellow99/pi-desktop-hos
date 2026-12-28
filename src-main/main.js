@@ -562,7 +562,9 @@ function readMarker(markerPath) {
 function rotatePreviewSecrets(piDistRoot) {
   const rotatePath = join(piDistRoot, 'bin', 'rotate-preview-secrets.js');
   if (!existsSync(rotatePath)) {
-    throw new Error(`pi-web 密钥轮换脚本缺失：${rotatePath}`);
+    // pi-web v0.26.1 (#2381) 已删除该脚本（改为丢弃 x-prerender-revalidate 头），跳过。
+    logInfo('上游 pi-web 已移除预览密钥轮换脚本（#2381），跳过');
+    return;
   }
   const mod = require(rotatePath);
   if (typeof mod.rotatePreviewSecrets !== 'function') {

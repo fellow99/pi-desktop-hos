@@ -13,11 +13,11 @@
 > 在鸿蒙设备的 Electron 主进程内承载 **Pi Web**（`pi-web` 的 Next 服务器，含 agent 与 `/api/*`），
 > 渲染层同源加载该服务端提供的 Pi Web UI，界面 100% 复用上游，不 fork 前端。
 
-**版本**：`0.25.0` / `versionCode` `2500`（**本轮已构建；因本地签名材料缺失，产出未签名 HAP，366,169,897 B**；
+**版本**：`0.26.1` / `versionCode` `2601`（本轮已升级版本号；构建与真机验证待执行。**上一轮 0.25.0 记录**：
 **0.25.0 真机复验通过**：debug 签名 HAP 在 HUAWEI MateBook Pro `HAD-W32`（HarmonyOS 7.0.0）安装启动，版本徽标 `web 0.25.0 · pi 1.11.0`、DeepSeek API Key 保存与文本对话均通过）。0.17.0 轮的签名 HAP 已在真机验证（`3QC0226526001227`）：启动/进程/渲染/版本徽标 `web 0.17.0 · pi 1.5.2`、
 DeepSeek Key、沙箱工作区、文本对话、图片附件链路、Git 扩展本地生命周期、进程内会话导出 —— 见
 [docs/真机验证记录.md](docs/真机验证记录.md) 第 9 轮；0.15.0 与 0.13.0 轮亦记录于该文件。
-· **上游基线**：`pi` **v1.11.0**（`Branch_v1.11.0`）+ `pi-web` **v0.25.0**（`Branch_v0.25.0`）
+· **上游基线**：`pi` **v1.12.0**（`Branch_v1.12.0`）+ `pi-web` **v0.26.1**（`Branch_v0.26.1`）
 · **运行时**：Electron **37.2.3**（Node **22.17.0** / ABI **v138**；HarmonyOS 侧经 `harmonypc-electron` 运行时）
 · **应用名 / 包名**：`Pi Desktop` / `top.fellow99.pi.PiDesktopHos`
 
@@ -90,8 +90,8 @@ CLI / RPC / JSON / SDK 四种集成入口。`Pi Web` 是它的本地浏览器界
   `/system/bin/sh` + 随机哨兵行，结束判定**只看 stdout**、不等永不送达的进程事件；
   `find` / `grep` 走纯 JS 目录遍历，**零 `fd`/`rg`、零子进程**。对模型与 pi-web preset 完全透明。
 - **v0.11.1 补丁集为 0 条必需，v0.12.1 追加 2 条、v0.13.0 起各版沿用**：已登记的 8 条候选全部由上游现成机制或壳扩展覆盖；
-  当前 [`patches/v0.25.0/`](patches/v0.25.0/) 携带四条幂等可反向补丁（自 v0.17.0 起；中枢服务设置分区 `0004` 已于本轮退役，对接能力统一由 `pi-desktop` 提供）—— `0001-workspace-picker-roots`
-  （目录浏览的工作区根 Tab）与 `0002-session-export-in-process-fallback`（会话导走进程内回退）。见
+  当前 [`patches/v0.26.1/`](patches/v0.26.1/) 携带三条幂等可反向补丁（自 v0.17.0 起；中枢服务设置分区 `0004` 已退役，对接能力统一由 `pi-desktop` 提供；会话导回退 `0002` 已在 v0.26.1 退役，因上游 pi-web #2311 删除了 CLI-spawn 导出路径、导出始终进程内完成）—— `0000-plugin-platform`、
+  `0001-workspace-picker-roots`（目录浏览的工作区根 Tab）与 `0003-system-back`（系统返回）。见
   [patches/README.md](patches/README.md)。
 - **品牌化在上游产物副本上完成**（需求 103）：界面文案、Logo 与全部图标位改用父工程物料，
   并禁用首页的新版本检测；`pi` / `pi-web` / `harmonypc-electron` **零改动**。
@@ -106,7 +106,7 @@ CLI / RPC / JSON / SDK 四种集成入口。`Pi Web` 是它的本地浏览器界
 |---|---|---|
 | **pi（agent 内核）** | TS 扩展（`ExtensionAPI`：工具/命令/事件/provider）、Skills、prompt 模板、主题、Pi Packages、MCP —— 从 `~/.pi/agent/` 与 `.pi/` 加载，项目信任门控 | 上游 |
 | **pi-web（浏览器 UI）** | 进程内复用 pi 扩展系统（`ctx.mode="tui"`），另有唯一自有通道 web 卡片（ADR 0008）与三个嵌入方钩子：会话行右键菜单替换、会话保活注册表、关闭宽限期 | 上游 |
-| **本壳** | 插件 = 带 `PiDesktop` manifest 标识的普通 npm/git 包：一个 Node 入口 + 可选自包含 UI 模块（沙箱 iframe）+ 声明式设置分区。槽位来自**一条上游补丁**（`patches/v0.25.0/0000-plugin-platform.patch`，`P014-1`）：右面板标签页、动态注册设置分区、同源 `/api/platform-plugins/*` + SSE | 本工作区 |
+| **本壳** | 插件 = 带 `PiDesktop` manifest 标识的普通 npm/git 包：一个 Node 入口 + 可选自包含 UI 模块（沙箱 iframe）+ 声明式设置分区。槽位来自**一条上游补丁**（`patches/v0.26.1/0000-plugin-platform.patch`，`P014-1`）：右面板标签页、动态注册设置分区、同源 `/api/platform-plugins/*` + SSE | 本工作区 |
 
 - **三层一句话**：pi = harness 扩展系统；pi-web = 进程内复用该扩展系统 + web cards + 嵌入方钩子；本壳 = `PiDesktop` manifest 路由、npm/git 包、构建期补丁开槽位（同源 `/api/platform-plugins/*` + SSE）。
 - Electron 壳插件可跑在独立进程并由 IPC 网关硬强制权限；安装隔离于 `~/.pi-desktop/plugins-install/`，绝不污染 `~/.pi/agent`。
@@ -118,8 +118,8 @@ CLI / RPC / JSON / SDK 四种集成入口。`Pi Web` 是它的本地浏览器界
 
 ```
 pi-workspace/
-├── pi/                                 # [submodule] 上游宿主 + SDK，固定 Branch_v1.11.0
-├── pi-web/                             # [submodule] 上游 UI + 服务端，固定 Branch_v0.25.0
+├── pi/                                 # [submodule] 上游宿主 + SDK，固定 Branch_v1.12.0
+├── pi-web/                             # [submodule] 上游 UI + 服务端，固定 Branch_v0.26.1
 ├── harmonypc-electron/                 # [submodule] Electron-on-鸿蒙运行时（shell + manifest）
 ├── harmonypc-electron-versions/        # （普通目录，gitignore）v37 归档 + 原生模块材料
 ├── assets/                             # 父工程品牌物料（logo-1024-with-bg.png / logo.png / logo.svg）

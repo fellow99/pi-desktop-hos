@@ -562,7 +562,12 @@ function readMarker(markerPath) {
 function rotatePreviewSecrets(piDistRoot) {
   const rotatePath = join(piDistRoot, 'bin', 'rotate-preview-secrets.js');
   if (!existsSync(rotatePath)) {
-    throw new Error(`pi-web 密钥轮换脚本缺失：${rotatePath}`);
+    // pi-web v0.26.1 (#2381) 已删除该脚本（改为丢弃 x-prerender-revalidate 头），跳过。
+    if (!piWebAtLeast0261(piDistRoot)) {
+      throw new Error(`pi-web 密钥轮换脚本缺失：${rotatePath}（pi-web < 0.26.1 时不允许跳过）`);
+    }
+    logInfo('上游 pi-web 已移除预览密钥轮换脚本（#2381），跳过（进程内请求头守卫已安装）');
+    return;
   }
   const mod = require(rotatePath);
   if (typeof mod.rotatePreviewSecrets !== 'function') {
@@ -570,13 +575,45 @@ function rotatePreviewSecrets(piDistRoot) {
   }
   const result = mod.rotatePreviewSecrets(join(piDistRoot, '.next'));
   if (result && result.ok) {
-    logInfo('预览密钥已轮换（.next/prerender-manifest.json）');
-  } else {
-    const warning = typeof mod.getRotationWarning === 'function'
-      ? mod.getRotationWarning(result && result.reason)
-      : `原因：${result && result.reason}`;
-    logWarn(`预览密钥轮换失败：\n${warning}`);
+    logInfo('预览密钥已轮换（.next/prerender-manifest.json 与 .next/server/preview-props.json）');
+    return;
   }
+  const where = result && result.file ? `${result.file}：` : '';
+  throw new Error(`预览密钥轮换失败，拒绝启动 Next（${where}${(result && result.reason) || '未知'}）`);
+}
+
+/** 读取 pi-dist 的 pi-web 版本，判断是否 ≥ 0.26.1（上游 #2381 起不再随包 rotate-preview-secrets.js）。 */
+function piWebAtLeast0261(root) {
+  try {
+    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+    const m = /^(\d+)\.(\d+)\.(\d+)/.exec(pkg.version || '');
+    if (!m) return false;
+    const major = Number(m[1]);
+    const minor = Number(m[2]);
+    const patch = Number(m[3]);
+    return major > 0 || minor > 26 || (minor === 26 && patch >= 1);
+  } catch (err) {
+    logWarn(`读取 pi-web 版本失败：${describeError(err)}`);
+    return false;
+  }
+}
+
+/**
+ * 丢弃 `x-prerender-revalidate` 请求头（镜像上游 pi-web v0.26.1 bin/next-server.js #2381）。
+ * 壳走进程内 start-server，不经过上游 bin/next-server.js，故必须自己安装同一 hook。
+ */
+let prerenderHeaderGuardInstalled = false;
+function installPrerenderHeaderGuard() {
+  if (prerenderHeaderGuardInstalled) return;
+  prerenderHeaderGuardInstalled = true;
+  const originalEmit = nodeHttp.Server.prototype.emit;
+  nodeHttp.Server.prototype.emit = function (event, request, ...rest) {
+    if ((event === 'request' || event === 'upgrade') && request && request.headers) {
+      delete request.headers['x-prerender-revalidate'];
+    }
+    return originalEmit.call(this, event, request, ...rest);
+  };
+  logInfo('已安装 x-prerender-revalidate 请求头丢弃守卫（进程内 Next 启动路径，#2381）');
 }
 
 /** CJS require，必要时退 ESM 动态 import（Next 16 的 dist 仍有 CJS，但不做假设）。 */
@@ -719,8 +756,6 @@ function resolvePassword() {
  * lib/request-security.ts 在**每个请求**时读它们（Host 白名单 + 密码闸门）。
  */
 async function startServer({ dir, hostname, port, password }) {
-  rotatePreviewSecrets(dir);
-
   process.env.PI_WEB_HOSTNAME = hostname;
   process.env.PI_WEB_PASSWORD = password;
   process.env.NODE_ENV = process.env.NODE_ENV || 'production';
@@ -1256,6 +1291,10 @@ app.whenReady().then(async () => {
   try {
     setStage('物化壳预置扩展 / 技能（copy，不建 symlink）');
     materializeBundledResources();
+    // 预览密钥轮换必须先于任何启动候选（含子进程兜底）：失败即中止启动，绝不带着旧密钥起 Next。
+    setStage('轮换预览密钥（失败即中止）');
+    installPrerenderHeaderGuard();
+  rotatePreviewSecrets(state.piDistRoot);
 
     const password = resolvePassword();
     state.password = password;

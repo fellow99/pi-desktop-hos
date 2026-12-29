@@ -13,8 +13,8 @@
 渲染层同源加载该服务的 UI。**UI 100% 复用上游，补丁 2 条**，不 fork 前端。
 
 - 应用名 / 包名：`Pi Desktop` / `top.fellow99.pi.PiDesktopHos`
-- 版本：`0.22.0` / `versionCode` `2200`（**0.22.0 本轮已构建；因本地签名材料缺失，产出未签名 HAP（406,094,614 B），真机复验待设备通道恢复**；0.17.0 轮真机已验：新包名首装轮，徽标/对话/图片管线/Git 扩展/会话导出全过，见 `docs/真机验证记录.md` 轮次 9）
-- 上游基线：`pi` **v1.9.0** + `pi-web` **v0.22.0**
+- 版本：`0.26.1` / `versionCode` `2601`（tag `v0.26.1`；本轮构建/真机验证待执行；0.17.0 轮真机已验：新包名首装轮，徽标/对话/图片管线/Git 扩展/会话导出全过，见 `docs/真机验证记录.md` 轮次 9）
+- 上游基线：`pi` **v1.12.0** + `pi-web` **v0.26.1**
 - 与 `pi-desktop-ark` 的关系：同为鸿蒙版别；本版**保留 Electron 运行时**（桌面 API 面更全）；ark 版是纯 ArkWeb + 进程内 Node。
 
 ## 二、关键目录
@@ -28,7 +28,7 @@
 | `scripts/` | 装配/构建脚本（`collect-pi.mjs`、`collect-runtime.mjs`、`prepare-next.mjs`、`brand-assets.mjs`、`smoke-node22.mjs`） |
 | `specs/` | 规格文档集（`011` 版本 / `013` 品牌化 / `1XX` 基础 / `2XX` 插件） |
 | `docs/` | 工程规划、鸿蒙环境能力清单、真机验证记录 |
-| `patches/` | 上游补丁（当前 4 条登记补丁，生效目录 `patches/v0.22.0/`） |
+| `patches/` | 上游补丁（当前 4 条登记补丁，生效目录 `patches/v0.25.0/`） |
 
 **构建前提**：依赖兄弟目录 `../harmonypc-electron`（运行时）、`../harmonypc-electron-versions`（v37 归档）、
 `../pi`、`../pi-web`、`../assets`；脱离 `pi-workspace` 单独 clone 会构建失败。
@@ -48,6 +48,12 @@
 #   ErBWs/setup-ohos@v2 装 Command Line Tools 6.1.1.280（社区镜像 ErBWs/ohos-sdk，sha256 校验），
 #   五段流水线 + hvigorw assembleHap 产出未签名 HAP 工件（签名材料零入库 ⇒ 未签名口径）。
 #   另有 build-payload.yml（只产 pi-dist 工件）；两者互不替代。
+#   首跑验证（2026-12-15）：全绿，产物 193 MiB；五个坑均已修入（详见 git log ci:）。
+#   发布验证：tag v0.22.2 重建后自动发 Release（附件 = 未签名 HAP + SHA-256，run success）。
+#   注意：permissions 只能写在 job/workflow 级——step 级 permissions 会让 GitHub 解析器
+#   拒解析整个工作流（run 无声失败、无日志，dispatch 422 才暴露）。
+#   发布口径：push v* tag 自动发 GitHub Release（附件 = 未签名 HAP + SHA-256，信息注明
+#   装机前需自行签名）；main push / PR / dispatch 只留 artifact。
 ```
 
 > 具体命令与 `DEVECO_SDK_HOME`/`hvigorw` 的设参见 README「构建」节与 `docs/工程规划.md`。

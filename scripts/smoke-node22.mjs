@@ -22,7 +22,7 @@
  * 与 main.js 的关系：启动方式（预览密钥轮换 → 环境变量注入 → 进程内 startServer）是 main.js 的镜像，
  * **改动需两边同步**。这里不复用 scripts/lib 下的共享模块，因为 main.js 必须能独立投放进 resfile。
  */
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { createHmac, randomBytes } from 'node:crypto';
 import http from 'node:http';
 import { createRequire } from 'node:module';
@@ -115,6 +115,20 @@ async function loadModule(absPath) {
     }
     throw err;
   }
+}
+
+/** 镜像上游 pi-web v0.26.1 bin/next-server.js #2381：进程内启动前丢弃该请求头。 */
+let prerenderHeaderGuardInstalled = false;
+function installPrerenderHeaderGuard() {
+  if (prerenderHeaderGuardInstalled) return;
+  prerenderHeaderGuardInstalled = true;
+  const originalEmit = http.Server.prototype.emit;
+  http.Server.prototype.emit = function (event, request, ...rest) {
+    if ((event === 'request' || event === 'upgrade') && request && request.headers) {
+      delete request.headers['x-prerender-revalidate'];
+    }
+    return originalEmit.call(this, event, request, ...rest);
+  };
 }
 
 function pickStartServerFn(mod) {
@@ -248,13 +262,32 @@ async function main() {
   // 与 main.js 相同：起服务前必须轮换预览密钥。
   const rotatePath = join(payloadDir, 'bin', 'rotate-preview-secrets.js');
   if (!existsSync(rotatePath)) {
-    record('预览密钥轮换', 'SKIP', `未找到 ${rotatePath}（② 的实现在 prepare-next.mjs 里已做过）`);
+    let okVersion = false;
+    try {
+      const pkg = JSON.parse(readFileSync(join(payloadDir, 'package.json'), 'utf8'));
+      const m = /^(\d+)\.(\d+)\.(\d+)/.exec(pkg.version || '');
+      if (m) {
+        const [major, minor, patch] = [Number(m[1]), Number(m[2]), Number(m[3])];
+        okVersion = major > 0 || minor > 26 || (minor === 26 && patch >= 1);
+      }
+    } catch {
+      okVersion = false;
+    }
+    if (!okVersion) {
+      record('预览密钥轮换', 'FAIL', `脚本缺失且 pi-web 版本 < 0.26.1：${rotatePath}`);
+      return;
+    }
+    installPrerenderHeaderGuard();
+    record('预览密钥轮换', 'PASS', '上游 pi-web 已移除该脚本（#2381）；已安装 x-prerender-revalidate 请求头丢弃守卫');
   } else {
     try {
       const rotate = require(rotatePath);
       const result = rotate.rotatePreviewSecrets(join(payloadDir, '.next'));
-      record('预览密钥轮换', result && result.ok ? 'PASS' : 'SKIP',
-        result && result.ok ? '.next/prerender-manifest.json 已轮换' : `reason=${result && result.reason}`);
+      if (!result || !result.ok) {
+        record('预览密钥轮换', 'FAIL', `reason=${result && result.reason}${result && result.file ? ` file=${result.file}` : ''}`);
+        return;
+      }
+      record('预览密钥轮换', 'PASS', '.next/prerender-manifest.json 与 .next/server/preview-props.json 已轮换');
     } catch (err) {
       record('预览密钥轮换', 'FAIL', describeError(err));
       return;
